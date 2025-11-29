@@ -189,6 +189,30 @@ app.get("/api/employees", async (req, res) => {
     }
 });
 
+// Assign Test Endpoint
+const Test = require("./models/Test");
+app.post("/api/tests", async (req, res) => {
+    try {
+        const { employeeId, employeeName, email, phone, topic, level, testType } = req.body;
+
+        const newTest = new Test({
+            employeeId,
+            employeeName,
+            email,
+            phone,
+            topic,
+            level,
+            testType
+        });
+
+        await newTest.save();
+        res.status(201).json({ message: "Test assigned successfully" });
+    } catch (error) {
+        console.error("Error assigning test:", error);
+        res.status(500).json({ error: "Error assigning test" });
+    }
+});
+
 // Serve static files
 app.use("/uploads", express.static("uploads"));
 
