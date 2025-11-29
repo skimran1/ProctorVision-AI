@@ -215,9 +215,23 @@ app.post("/api/tests", async (req, res) => {
     }
 });
 
+// Get Tests Endpoint
+app.get("/api/tests", async (req, res) => {
+    try {
+        const { email } = req.query;
+        // Case-insensitive search
+        const query = email ? { email: { $regex: new RegExp(`^${email}$`, 'i') } } : {};
+        const tests = await Test.find(query).sort({ assignedDate: -1 });
+        res.json(tests);
+    } catch (error) {
+        console.error("Error fetching tests:", error);
+        res.status(500).json({ error: "Error fetching tests" });
+    }
+});
+
 // Serve static files
 app.use("/uploads", express.static("uploads"));
 
-app.listen(5000, () => {
-    console.log("Server running on port 5000");
+app.listen(5001, () => {
+    console.log("Server running on port 5001");
 });

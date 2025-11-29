@@ -25,7 +25,7 @@ const EmployeeDetailModal = ({ employee, onClose }) => {
                         <div className="modal-header">
                             <div className="modal-avatar">
                                 {employee.profilePhoto ? (
-                                    <img src={`http://localhost:5000/${employee.profilePhoto}`} alt={employee.fullName} />
+                                    <img src={`http://localhost:5001/${employee.profilePhoto}`} alt={employee.fullName} />
                                 ) : (
                                     <div className="avatar-placeholder" style={{ fontSize: '2.5rem' }}>
                                         {employee.fullName ? employee.fullName.charAt(0) : '?'}
