@@ -1,0 +1,197 @@
+const express = require("express");
+const mongoose = require("mongoose");
+const cors = require("cors");
+const bcrypt = require("bcryptjs");
+const User = require("./models/User");
+
+const app = express();
+app.use(express.json());
+app.use(cors());
+
+mongoose.connect("mongodb://localhost:27017/proctorvision")
+    .then(() => console.log("MongoDB Connected"))
+    .catch(err => console.log(err));
+
+// Register Endpoint
+app.post("/api/register", async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        console.log("Registering user:", email); // Debug log
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const newUser = new User({ email, password: hashedPassword });
+        await newUser.save();
+        res.status(201).json({ message: "User created successfully" });
+    } catch (error) {
+        res.status(500).json({ error: "Error creating user" });
+    }
+});
+
+// Login Endpoint
+app.post("/api/login", async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        const user = await User.findOne({ email });
+        if (!user) return res.status(400).json({ error: "User not found" });
+
+        const isMatch = await bcrypt.compare(password, user.password);
+        if (!isMatch) return res.status(400).json({ error: "Invalid credentials" });
+
+        res.json({
+            message: "Login successful",
+            user: {
+                email: user.email,
+                role: user.role
+            }
+        });
+    } catch (error) {
+        res.status(500).json({ error: "Error logging in" });
+    }
+});
+
+// Admin Login Endpoint
+const Admin = require("./models/Admin");
+app.post("/api/admin/login", async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        const admin = await Admin.findOne({ email });
+        if (!admin) return res.status(400).json({ error: "Admin not found" });
+
+        const isMatch = await bcrypt.compare(password, admin.password);
+        if (!isMatch) return res.status(400).json({ error: "Invalid credentials" });
+
+        res.json({ message: "Admin Login successful", admin: { email: admin.email } });
+    } catch (error) {
+        res.status(500).json({ error: "Error logging in" });
+    }
+});
+
+// Create User Endpoint (for Admin)
+app.post("/api/users", async (req, res) => {
+    try {
+        const { email, password, role } = req.body;
+
+        // Check if user already exists
+        const existingUser = await User.findOne({ email });
+        if (existingUser) {
+            return res.status(400).json({ error: "User already exists" });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const newUser = new User({
+            email,
+            password: hashedPassword,
+            role: role || 'candidate'
+        });
+
+        await newUser.save();
+        res.status(201).json({ message: "User created successfully" });
+    } catch (error) {
+        res.status(500).json({ error: "Error creating user" });
+    }
+});
+
+// Multer Config for File Uploads
+const multer = require("multer");
+const path = require("path");
+const fs = require("fs");
+
+// Ensure uploads directory exists
+const uploadDir = path.join(__dirname, "uploads");
+if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir);
+}
+
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        cb(null, "uploads/");
+    },
+    filename: (req, file, cb) => {
+        cb(null, Date.now() + path.extname(file.originalname));
+    }
+});
+
+const upload = multer({ storage: storage });
+
+// Create Employee Endpoint
+const Employee = require("./models/Employee");
+app.post("/api/employees", upload.single("profilePhoto"), async (req, res) => {
+    try {
+        const {
+            fullName, email, phone, department, designation,
+            roleType, joiningDate, workLocation, gender, address,
+            emergencyName, emergencyNumber, employeeId
+        } = req.body;
+
+        // 1. Check if user already exists
+        const existingUser = await User.findOne({ email });
+        if (existingUser) return res.status(400).json({ error: "User already exists" });
+
+        // 2. Check if Employee ID already exists
+        const existingEmployeeId = await Employee.findOne({ employeeId });
+        if (existingEmployeeId) return res.status(400).json({ error: "Employee ID already exists" });
+
+        // 3. Generate Temp Password
+        const tempPassword = "PV" + Math.floor(100000 + Math.random() * 900000);
+        const hashedPassword = await bcrypt.hash(tempPassword, 10);
+
+        // 4. Create User Account (Fixed Role: employee)
+        const newUser = new User({
+            email,
+            password: hashedPassword,
+            role: 'employee'
+        });
+        const savedUser = await newUser.save();
+
+        // 5. Create Employee Record
+        const newEmployee = new Employee({
+            userId: savedUser._id,
+            fullName,
+            email,
+            phone,
+            employeeId, // Manual ID
+            department,
+            designation,
+            roleType,
+            joiningDate,
+            workLocation,
+            gender,
+            address,
+            systemRole: 'employee', // Fixed Role
+            emergencyContact: {
+                name: emergencyName,
+                number: emergencyNumber
+            },
+            profilePhoto: req.file ? req.file.path : null
+        });
+
+        await newEmployee.save();
+
+        res.status(201).json({
+            message: "Employee created successfully",
+            employeeId,
+            tempPassword
+        });
+
+    } catch (error) {
+        console.error("Error creating employee:", error);
+        res.status(500).json({ error: "Error creating employee record" });
+    }
+});
+
+// Get All Employees Endpoint
+app.get("/api/employees", async (req, res) => {
+    try {
+        const employees = await Employee.find();
+        res.json(employees);
+    } catch (error) {
+        console.error("Error fetching employees:", error);
+        res.status(500).json({ error: "Error fetching employees" });
+    }
+});
+
+// Serve static files
+app.use("/uploads", express.static("uploads"));
+
+app.listen(5000, () => {
+    console.log("Server running on port 5000");
+});
