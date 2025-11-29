@@ -193,7 +193,7 @@ app.get("/api/employees", async (req, res) => {
 const Test = require("./models/Test");
 app.post("/api/tests", async (req, res) => {
     try {
-        const { employeeId, employeeName, email, phone, topic, level, testType } = req.body;
+        const { employeeId, employeeName, email, phone, topic, level, testType, totalMarks, passingMarks } = req.body;
 
         const newTest = new Test({
             employeeId,
@@ -202,7 +202,9 @@ app.post("/api/tests", async (req, res) => {
             phone,
             topic,
             level,
-            testType
+            testType,
+            totalMarks,
+            passingMarks
         });
 
         await newTest.save();

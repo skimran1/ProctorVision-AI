@@ -8,6 +8,8 @@ const TestSchema = new mongoose.Schema({
     topic: { type: String, required: true },
     level: { type: String, enum: ['Easy', 'Medium', 'Hard'], required: true },
     testType: { type: String, required: true },
+    totalMarks: { type: Number, required: true },
+    passingMarks: { type: Number, required: true },
     status: { type: String, default: 'Pending' },
     assignedDate: { type: Date, default: Date.now }
 });
