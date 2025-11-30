@@ -240,13 +240,14 @@ app.post("/api/tests/start", async (req, res) => {
 // Submit Test Endpoint
 app.post("/api/tests/submit", async (req, res) => {
     try {
-        const { testId, obtainedMarks } = req.body;
+        const { testId, obtainedMarks, proctoringLogs } = req.body;
 
         const updatedTest = await Test.findByIdAndUpdate(
             testId,
             {
                 status: 'Completed',
-                obtainedMarks: obtainedMarks
+                obtainedMarks: obtainedMarks,
+                proctoringLogs: proctoringLogs || []
             },
             { new: true }
         );
