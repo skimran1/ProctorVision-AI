@@ -44,11 +44,38 @@ const TestTakingPage = () => {
 
     const handleSubmit = async () => {
         setIsSubmitting(true);
-        // Here you would send the answers to the backend for grading
-        // For now, we'll just show a success message and redirect
-        alert("Test Submitted Successfully!");
-        localStorage.removeItem('currentTest');
-        navigate('/dashboard/employee');
+
+        // Calculate Score
+        let obtainedMarks = 0;
+        testData.questions.forEach(q => {
+            if (answers[q.id] === q.correctAnswer) {
+                obtainedMarks += q.marks;
+            }
+        });
+
+        try {
+            const response = await fetch('http://localhost:5001/api/tests/submit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    testId: testId,
+                    obtainedMarks: obtainedMarks
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to submit test');
+            }
+
+            alert(`Test Submitted! You scored ${obtainedMarks} marks.`);
+            localStorage.removeItem('currentTest');
+            navigate('/dashboard/employee');
+        } catch (error) {
+            console.error("Error submitting test:", error);
+            alert("Failed to submit test. Please try again.");
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     const formatTime = (seconds) => {

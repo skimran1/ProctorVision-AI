@@ -235,6 +235,31 @@ app.post("/api/tests/start", async (req, res) => {
     }
 });
 
+// Submit Test Endpoint
+app.post("/api/tests/submit", async (req, res) => {
+    try {
+        const { testId, obtainedMarks } = req.body;
+
+        const updatedTest = await Test.findByIdAndUpdate(
+            testId,
+            {
+                status: 'Completed',
+                obtainedMarks: obtainedMarks
+            },
+            { new: true }
+        );
+
+        if (!updatedTest) {
+            return res.status(404).json({ error: "Test not found" });
+        }
+
+        res.json({ message: "Test submitted successfully", test: updatedTest });
+    } catch (error) {
+        console.error("Error submitting test:", error);
+        res.status(500).json({ error: "Error submitting test" });
+    }
+});
+
 // Get Tests Endpoint
 app.get("/api/tests", async (req, res) => {
     try {
