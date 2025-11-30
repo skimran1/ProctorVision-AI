@@ -1,3 +1,5 @@
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, ".env") });
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
@@ -92,7 +94,6 @@ app.post("/api/users", async (req, res) => {
 
 // Multer Config for File Uploads
 const multer = require("multer");
-const path = require("path");
 const fs = require("fs");
 
 // Ensure uploads directory exists
@@ -212,6 +213,25 @@ app.post("/api/tests", async (req, res) => {
     } catch (error) {
         console.error("Error assigning test:", error);
         res.status(500).json({ error: "Error assigning test" });
+    }
+});
+
+// AI Test Generation Endpoint
+const { generateTest } = require("./ai/geminiService");
+
+app.post("/api/tests/start", async (req, res) => {
+    try {
+        const { topic, level, testType, totalMarks, passingMarks } = req.body;
+
+        if (!process.env.GEMINI_API_KEY) {
+            return res.status(500).json({ error: "Gemini API Key is missing in backend configuration." });
+        }
+
+        const testData = await generateTest(topic, level, testType, totalMarks, passingMarks);
+        res.json(testData);
+    } catch (error) {
+        console.error("Error starting test:", error);
+        res.status(500).json({ error: "Failed to generate test. Please try again." });
     }
 });
 

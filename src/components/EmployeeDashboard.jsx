@@ -37,9 +37,41 @@ const EmployeeDashboard = () => {
     const pendingTests = tests.filter(test => test.status === 'Pending');
     const completedTests = tests.filter(test => test.status === 'Completed');
 
-    const handleStartTest = (testId) => {
-        // Placeholder for starting test logic
-        alert(`Starting test ${testId}`);
+    const handleStartTest = async (testId) => {
+        const test = tests.find(t => t._id === testId);
+        if (!test) return;
+
+        setIsLoading(true);
+        try {
+            const response = await fetch('http://localhost:5001/api/tests/start', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    topic: test.topic,
+                    level: test.level,
+                    testType: test.testType,
+                    totalMarks: test.totalMarks,
+                    passingMarks: test.passingMarks
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to start test');
+            }
+
+            const testData = await response.json();
+
+            // Store test data in local storage to pass to the test page
+            localStorage.setItem('currentTest', JSON.stringify(testData));
+
+            navigate(`/test/${testId}`);
+        } catch (error) {
+            console.error("Error starting test:", error);
+            alert(error.message);
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
