@@ -10,6 +10,8 @@ const TestSchema = new mongoose.Schema({
     testType: { type: String, required: true },
     totalMarks: { type: Number, required: true },
     passingMarks: { type: Number, required: true },
+    numberOfQuestions: { type: Number, required: true },
+    timeDuration: { type: Number, required: true }, // in minutes
     obtainedMarks: { type: Number, default: 0 },
     status: { type: String, default: 'Pending' },
     assignedDate: { type: Date, default: Date.now }

@@ -5,7 +5,7 @@ require('dotenv').config();
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
-const generateTest = async (topic, level, testType, totalMarks, passingMarks) => {
+const generateTest = async (topic, level, testType, totalMarks, passingMarks, numberOfQuestions) => {
     try {
         const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
 
@@ -16,6 +16,7 @@ const generateTest = async (topic, level, testType, totalMarks, passingMarks) =>
             Test Type: ${testType}
             Total Marks: ${totalMarks}
             Passing Marks: ${passingMarks}
+            Number of Questions: ${numberOfQuestions}
 
             Please generate a JSON object with the following structure:
             {
@@ -33,6 +34,7 @@ const generateTest = async (topic, level, testType, totalMarks, passingMarks) =>
             }
             
             Ensure the total marks of all questions sum up to ${totalMarks}.
+            Ensure there are exactly ${numberOfQuestions} questions.
             If the test type is "Coding", provide coding challenges instead of multiple choice, but keep the structure similar (options can be empty or hints).
             Return ONLY the JSON string, no markdown formatting.
         `;

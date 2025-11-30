@@ -37,41 +37,24 @@ const EmployeeDashboard = () => {
     const pendingTests = tests.filter(test => test.status === 'Pending');
     const completedTests = tests.filter(test => test.status === 'Completed');
 
-    const handleStartTest = async (testId) => {
+    const handleStartTest = (testId) => {
         const test = tests.find(t => t._id === testId);
         if (!test) return;
 
-        setIsLoading(true);
-        try {
-            const response = await fetch('http://localhost:5001/api/tests/start', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
+        // Navigate to test page with test details to handle generation there
+        navigate(`/test/${testId}`, {
+            state: {
+                testDetails: {
                     topic: test.topic,
                     level: test.level,
                     testType: test.testType,
                     totalMarks: test.totalMarks,
-                    passingMarks: test.passingMarks
-                })
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.error || 'Failed to start test');
+                    passingMarks: test.passingMarks,
+                    numberOfQuestions: test.numberOfQuestions,
+                    timeDuration: test.timeDuration
+                }
             }
-
-            const testData = await response.json();
-
-            // Store test data in local storage to pass to the test page
-            localStorage.setItem('currentTest', JSON.stringify(testData));
-
-            navigate(`/test/${testId}`);
-        } catch (error) {
-            console.error("Error starting test:", error);
-            alert(error.message);
-        } finally {
-            setIsLoading(false);
-        }
+        });
     };
 
     return (
@@ -204,59 +187,61 @@ const EmployeeDashboard = () => {
             </main>
 
             {/* Test Detail Modal */}
-            {selectedTest && (
-                <div className="modal-overlay" onClick={() => setSelectedTest(null)}>
-                    <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '500px' }}>
-                        <button className="close-btn" onClick={() => setSelectedTest(null)}>
-                            <X size={24} />
-                        </button>
-
-                        <div className="modal-header" style={{ borderBottom: 'none', paddingBottom: '0' }}>
-                            <div className="modal-title">
-                                <span style={{
-                                    background: 'rgba(99, 102, 241, 0.1)',
-                                    color: '#818cf8',
-                                    padding: '0.25rem 0.75rem',
-                                    borderRadius: '20px',
-                                    fontSize: '0.8rem',
-                                    marginBottom: '0.5rem',
-                                    display: 'inline-block'
-                                }}>{selectedTest.testType}</span>
-                                <h2>{selectedTest.topic}</h2>
-                            </div>
-                        </div>
-
-                        <div className="detail-section" style={{ marginTop: '1rem' }}>
-                            <div className="detail-grid">
-                                <div className="detail-item">
-                                    <Clock size={18} />
-                                    <span>Duration: 45 Mins</span>
-                                </div>
-                                <div className="detail-item">
-                                    <AlertCircle size={18} />
-                                    <span>Total Marks: {selectedTest.totalMarks}</span>
-                                </div>
-                                <div className="detail-item">
-                                    <CheckCircle size={18} />
-                                    <span>Passing Marks: {selectedTest.passingMarks}</span>
-                                </div>
-                                <div className="detail-item">
-                                    <Calendar size={18} />
-                                    <span>Assigned: {new Date(selectedTest.assignedDate).toLocaleDateString()}</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="modal-actions">
-                            <button className="action-btn test-btn" onClick={() => handleStartTest(selectedTest._id)} style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem' }}>
-                                <Play size={20} />
-                                Start Test Now
+            {
+                selectedTest && (
+                    <div className="modal-overlay" onClick={() => setSelectedTest(null)}>
+                        <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '500px' }}>
+                            <button className="close-btn" onClick={() => setSelectedTest(null)}>
+                                <X size={24} />
                             </button>
+
+                            <div className="modal-header" style={{ borderBottom: 'none', paddingBottom: '0' }}>
+                                <div className="modal-title">
+                                    <span style={{
+                                        background: 'rgba(99, 102, 241, 0.1)',
+                                        color: '#818cf8',
+                                        padding: '0.25rem 0.75rem',
+                                        borderRadius: '20px',
+                                        fontSize: '0.8rem',
+                                        marginBottom: '0.5rem',
+                                        display: 'inline-block'
+                                    }}>{selectedTest.testType}</span>
+                                    <h2>{selectedTest.topic}</h2>
+                                </div>
+                            </div>
+
+                            <div className="detail-section" style={{ marginTop: '1rem' }}>
+                                <div className="detail-grid">
+                                    <div className="detail-item">
+                                        <Clock size={18} />
+                                        <span>Duration: 45 Mins</span>
+                                    </div>
+                                    <div className="detail-item">
+                                        <AlertCircle size={18} />
+                                        <span>Total Marks: {selectedTest.totalMarks}</span>
+                                    </div>
+                                    <div className="detail-item">
+                                        <CheckCircle size={18} />
+                                        <span>Passing Marks: {selectedTest.passingMarks}</span>
+                                    </div>
+                                    <div className="detail-item">
+                                        <Calendar size={18} />
+                                        <span>Assigned: {new Date(selectedTest.assignedDate).toLocaleDateString()}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="modal-actions">
+                                <button className="action-btn test-btn" onClick={() => handleStartTest(selectedTest._id)} style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem' }}>
+                                    <Play size={20} />
+                                    Start Test Now
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
-        </div>
+                )
+            }
+        </div >
     );
 };
 

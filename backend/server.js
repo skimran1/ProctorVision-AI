@@ -194,7 +194,7 @@ app.get("/api/employees", async (req, res) => {
 const Test = require("./models/Test");
 app.post("/api/tests", async (req, res) => {
     try {
-        const { employeeId, employeeName, email, phone, topic, level, testType, totalMarks, passingMarks } = req.body;
+        const { employeeId, employeeName, email, phone, topic, level, testType, totalMarks, passingMarks, numberOfQuestions, timeDuration } = req.body;
 
         const newTest = new Test({
             employeeId,
@@ -205,7 +205,9 @@ app.post("/api/tests", async (req, res) => {
             level,
             testType,
             totalMarks,
-            passingMarks
+            passingMarks,
+            numberOfQuestions,
+            timeDuration
         });
 
         await newTest.save();
@@ -221,13 +223,13 @@ const { generateTest } = require("./ai/geminiService");
 
 app.post("/api/tests/start", async (req, res) => {
     try {
-        const { topic, level, testType, totalMarks, passingMarks } = req.body;
+        const { topic, level, testType, totalMarks, passingMarks, numberOfQuestions } = req.body;
 
         if (!process.env.GEMINI_API_KEY) {
             return res.status(500).json({ error: "Gemini API Key is missing in backend configuration." });
         }
 
-        const testData = await generateTest(topic, level, testType, totalMarks, passingMarks);
+        const testData = await generateTest(topic, level, testType, totalMarks, passingMarks, numberOfQuestions);
         res.json(testData);
     } catch (error) {
         console.error("Error starting test:", error);

@@ -8,7 +8,9 @@ const AssignTestForm = ({ employee, onClose }) => {
         level: '',
         testType: '',
         totalMarks: '',
-        passingMarks: ''
+        passingMarks: '',
+        numberOfQuestions: '',
+        timeDuration: ''
     });
     const [message, setMessage] = useState({ type: '', text: '' });
     const [isLoading, setIsLoading] = useState(false);
@@ -139,6 +141,16 @@ const AssignTestForm = ({ employee, onClose }) => {
                         <div className="form-group">
                             <label>Passing Marks *</label>
                             <input type="number" name="passingMarks" value={formData.passingMarks} onChange={handleInputChange} required placeholder="e.g. 40" />
+                        </div>
+                    </div>
+                    <div className="form-row">
+                        <div className="form-group">
+                            <label>No. of Questions *</label>
+                            <input type="number" name="numberOfQuestions" value={formData.numberOfQuestions} onChange={handleInputChange} required placeholder="e.g. 20" />
+                        </div>
+                        <div className="form-group">
+                            <label>Duration (mins) *</label>
+                            <input type="number" name="timeDuration" value={formData.timeDuration} onChange={handleInputChange} required placeholder="e.g. 45" />
                         </div>
                     </div>
                 </div>
