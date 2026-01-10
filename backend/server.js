@@ -60,10 +60,20 @@ app.post("/api/login", async (req, res) => {
 app.post("/api/admin/login", async (req, res) => {
     try {
         const { email, password } = req.body;
+        console.log("LOGIN DEBUG: Attempting login for:", email);
+        console.log("LOGIN DEBUG: Password provided:", password);
+
         const admin = await Admin.findOne({ email });
-        if (!admin) return res.status(400).json({ error: "Admin not found" });
+        console.log("LOGIN DEBUG: Admin found in DB:", !!admin);
+
+        if (!admin) {
+            console.log("LOGIN DEBUG: Admin not found");
+            return res.status(400).json({ error: "Admin not found" });
+        }
 
         const isMatch = await bcrypt.compare(password, admin.password);
+        console.log("LOGIN DEBUG: Password match result:", isMatch);
+
         if (!isMatch) return res.status(400).json({ error: "Invalid credentials" });
 
         res.json({ message: "Admin Login successful", admin: { email: admin.email } });
