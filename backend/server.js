@@ -13,13 +13,18 @@ const Employee = require("./models/Employee");
 const Test = require("./models/Test");
 const { generateTest } = require("./ai/geminiService");
 
+const createDefaultAdmin = require("./seedAdmin");
+
 const app = express();
 app.use(express.json());
 app.use(cors());
 
 const mongoUri = process.env.MONGO_URI;
 mongoose.connect(mongoUri, { useNewUrlParser: true, useUnifiedTopology: true })
-    .then(() => console.log("MongoDB Connected"))
+    .then(() => {
+        console.log("MongoDB Connected");
+        createDefaultAdmin(); // Auto-create admin
+    })
     .catch(err => console.log(err));
 
 // Register Endpoint
@@ -55,10 +60,20 @@ app.post("/api/login", async (req, res) => {
 app.post("/api/admin/login", async (req, res) => {
     try {
         const { email, password } = req.body;
+        console.log("LOGIN DEBUG: Attempting login for:", email);
+        console.log("LOGIN DEBUG: Password provided:", password);
+
         const admin = await Admin.findOne({ email });
-        if (!admin) return res.status(400).json({ error: "Admin not found" });
+        console.log("LOGIN DEBUG: Admin found in DB:", !!admin);
+
+        if (!admin) {
+            console.log("LOGIN DEBUG: Admin not found");
+            return res.status(400).json({ error: "Admin not found" });
+        }
 
         const isMatch = await bcrypt.compare(password, admin.password);
+        console.log("LOGIN DEBUG: Password match result:", isMatch);
+
         if (!isMatch) return res.status(400).json({ error: "Invalid credentials" });
 
         res.json({ message: "Admin Login successful", admin: { email: admin.email } });
@@ -196,7 +211,7 @@ app.use("/uploads", express.static("uploads"));
 // Serve Frontend
 app.use(express.static(path.join(__dirname, "../dist")));
 
-app.get("*", (req, res) => {
+app.get(/(.*)/, (req, res) => {
     res.sendFile(path.resolve(__dirname, "../dist", "index.html"));
 });
 
