@@ -28,7 +28,7 @@ const EmployeeList = () => {
 
     const fetchEmployees = async () => {
         try {
-            const response = await fetch('http://localhost:5000/api/employees');
+            const response = await fetch('http://localhost:5001/api/employees');
             const data = await response.json();
             setEmployees(data);
             setFilteredEmployees(data);
@@ -62,7 +62,7 @@ const EmployeeList = () => {
                         <div key={emp._id} className="employee-card" onClick={() => setSelectedEmployee(emp)}>
                             <div className="card-avatar">
                                 {emp.profilePhoto ? (
-                                    <img src={`http://localhost:5000/${emp.profilePhoto}`} alt={emp.fullName || 'Employee'} />
+                                    <img src={`http://localhost:5001/${emp.profilePhoto}`} alt={emp.fullName || 'Employee'} />
                                 ) : (
                                     <div className="avatar-placeholder">{(emp.fullName && emp.fullName.charAt(0)) || '?'}</div>
                                 )}

@@ -1,3 +1,5 @@
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, ".env"), override: true });
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
@@ -8,7 +10,7 @@ const app = express();
 app.use(express.json());
 app.use(cors());
 
-mongoose.connect("mongodb://localhost:27017/proctorvision")
+mongoose.connect("mongodb+srv://skimran740434_db_user:wqzkjzS5os7Q0jnG@cluster0.zzlejlz.mongodb.net/proctorvision")
     .then(() => console.log("MongoDB Connected"))
     .catch(err => console.log(err));
 
@@ -92,7 +94,6 @@ app.post("/api/users", async (req, res) => {
 
 // Multer Config for File Uploads
 const multer = require("multer");
-const path = require("path");
 const fs = require("fs");
 
 // Ensure uploads directory exists
@@ -189,9 +190,159 @@ app.get("/api/employees", async (req, res) => {
     }
 });
 
+// Assign Test Endpoint
+const Test = require("./models/Test");
+app.post("/api/tests", async (req, res) => {
+    try {
+        const { employeeId, employeeName, email, phone, topic, level, testType, totalMarks, passingMarks, numberOfQuestions, timeDuration } = req.body;
+
+        const newTest = new Test({
+            employeeId,
+            employeeName,
+            email,
+            phone,
+            topic,
+            level,
+            testType,
+            totalMarks,
+            passingMarks,
+            numberOfQuestions,
+            timeDuration
+        });
+
+        await newTest.save();
+        res.status(201).json({ message: "Test assigned successfully" });
+    } catch (error) {
+        console.error("Error assigning test:", error);
+        res.status(500).json({ error: "Error assigning test" });
+    }
+});
+
+// AI Test Generation Endpoint
+const { generateTest } = require("./ai/geminiService");
+
+app.post("/api/tests/start", async (req, res) => {
+    try {
+        const { topic, level, testType, totalMarks, passingMarks, numberOfQuestions } = req.body;
+
+        if (!process.env.GEMINI_API_KEY) {
+            return res.status(500).json({ error: "Gemini API Key is missing in backend configuration." });
+        }
+
+        const testData = await generateTest(topic, level, testType, totalMarks, passingMarks, numberOfQuestions);
+        res.json(testData);
+    } catch (error) {
+        console.error("Error starting test:", error);
+        res.status(500).json({ error: "Failed to generate test. Please try again." });
+    }
+});
+
+// Submit Test Endpoint
+app.post("/api/tests/submit", async (req, res) => {
+    try {
+        const { testId, obtainedMarks, proctoringLogs } = req.body;
+
+        const updatedTest = await Test.findByIdAndUpdate(
+            testId,
+            {
+                status: 'Completed',
+                obtainedMarks: obtainedMarks,
+                proctoringLogs: proctoringLogs || []
+            },
+            { new: true }
+        );
+
+        if (!updatedTest) {
+            return res.status(404).json({ error: "Test not found" });
+        }
+
+        res.json({ message: "Test submitted successfully", test: updatedTest });
+    } catch (error) {
+        console.error("Error submitting test:", error);
+        res.status(500).json({ error: "Error submitting test" });
+    }
+});
+
+// Get Tests Endpoint
+app.get("/api/tests", async (req, res) => {
+    try {
+        const { email } = req.query;
+        // Case-insensitive search
+        const query = email ? { email: { $regex: new RegExp(`^${email}$`, 'i') } } : {};
+        const tests = await Test.find(query).sort({ assignedDate: -1 });
+        res.json(tests);
+    } catch (error) {
+        console.error("Error fetching tests:", error);
+        res.status(500).json({ error: "Error fetching tests" });
+    }
+});
+
+// Report Analytics Endpoint
+app.get("/api/reports/dashboard", async (req, res) => {
+    try {
+        const totalTests = await Test.countDocuments();
+        const completedTests = await Test.countDocuments({ status: "Completed" });
+        const pendingTests = await Test.countDocuments({ status: "Pending" });
+
+        // Calculate Average Score of Completed Tests
+        const completedTestsData = await Test.find({ status: "Completed" }, { obtainedMarks: 1, totalMarks: 1 });
+        let totalObtained = 0;
+        let totalMax = 0;
+
+        completedTestsData.forEach(test => {
+            totalObtained += test.obtainedMarks || 0;
+            totalMax += test.totalMarks || 100;
+        });
+
+        const avgScore = totalMax > 0 ? Math.round((totalObtained / totalMax) * 100) : 0;
+
+        // Recent Activity (Last 50 tests of any status for reporting table)
+        // Fetch Recent Activity (Limit 50)
+        const recentTestsPromise = Test.find()
+            .sort({ assignedDate: -1 })
+            .limit(50)
+            .select("employeeName topic obtainedMarks totalMarks status assignedDate proctoringLogs");
+
+        // Fetch ALL Pending Tests (to ensure they appear in the list regardless of age)
+        const pendingTestsDetailsPromise = Test.find({ status: "Pending" })
+            .sort({ assignedDate: -1 })
+            .select("employeeName topic obtainedMarks totalMarks status assignedDate proctoringLogs");
+
+        const [recentTestsData, pendingTestsData] = await Promise.all([recentTestsPromise, pendingTestsDetailsPromise]);
+
+        // Merge and Deduplicate
+        const testMap = new Map();
+
+        // Add Pending tests first (so they are definitely included)
+        pendingTestsData.forEach(test => testMap.set(test._id.toString(), test));
+
+        // Add Recent tests (this will overwrite duplicates, which is fine as data is same)
+        recentTestsData.forEach(test => testMap.set(test._id.toString(), test));
+
+        // Convert back to array and sort by date descending
+        const recentTests = Array.from(testMap.values()).sort((a, b) =>
+            new Date(b.assignedDate) - new Date(a.assignedDate)
+        );
+
+        res.json({
+            stats: {
+                totalTests,
+                completedTests,
+                pendingTests,
+                avgScore
+            },
+            recentTests
+        });
+
+    } catch (error) {
+        console.error("Error fetching report analytics:", error);
+        res.status(500).json({ error: "Error fetching analytics" });
+    }
+});
+
 // Serve static files
 app.use("/uploads", express.static("uploads"));
 
-app.listen(5000, () => {
-    console.log("Server running on port 5000");
+app.listen(5001, () => {
+    console.log("Server running on port 5001");
 });

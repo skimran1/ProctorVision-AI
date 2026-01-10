@@ -6,6 +6,7 @@ import AdminDashboard from './components/AdminDashboard';
 import HRDashboard from './components/HRDashboard';
 import EmployeeDashboard from './components/EmployeeDashboard';
 import CandidateDashboard from './components/CandidateDashboard';
+import TestTakingPage from './ai/TestTakingPage';
 
 function App() {
   return (
@@ -17,6 +18,7 @@ function App() {
         <Route path="/dashboard/employee" element={<EmployeeDashboard />} />
         <Route path="/dashboard/candidate" element={<CandidateDashboard />} />
         <Route path="/dashboard/admin" element={<AdminDashboard />} />
+        <Route path="/test/:testId" element={<TestTakingPage />} />
         <Route path="/" element={<Navigate to="/login" replace />} />
       </Routes>
     </Router>
