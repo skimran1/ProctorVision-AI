@@ -59,7 +59,6 @@ app.post("/api/login", async (req, res) => {
 });
 
 // Admin Login Endpoint
-const Admin = require("./models/Admin");
 app.post("/api/admin/login", async (req, res) => {
     try {
         const { email, password } = req.body;
