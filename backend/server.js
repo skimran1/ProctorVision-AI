@@ -13,13 +13,18 @@ const Employee = require("./models/Employee");
 const Test = require("./models/Test");
 const { generateTest } = require("./ai/geminiService");
 
+const createDefaultAdmin = require("./seedAdmin");
+
 const app = express();
 app.use(express.json());
 app.use(cors());
 
 const mongoUri = process.env.MONGO_URI;
 mongoose.connect(mongoUri, { useNewUrlParser: true, useUnifiedTopology: true })
-    .then(() => console.log("MongoDB Connected"))
+    .then(() => {
+        console.log("MongoDB Connected");
+        createDefaultAdmin(); // Auto-create admin
+    })
     .catch(err => console.log(err));
 
 // Register Endpoint
