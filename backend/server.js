@@ -4,13 +4,21 @@ const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const bcrypt = require("bcryptjs");
+const multer = require("multer");
+const fs = require("fs");
+
 const User = require("./models/User");
+const Admin = require("./models/Admin");
+const Employee = require("./models/Employee");
+const Test = require("./models/Test");
+const { generateTest } = require("./ai/geminiService");
 
 const app = express();
 app.use(express.json());
 app.use(cors());
 
-mongoose.connect("mongodb+srv://skimran740434_db_user:wqzkjzS5os7Q0jnG@cluster0.zzlejlz.mongodb.net/proctorvision")
+const mongoUri = process.env.MONGO_URI;
+mongoose.connect(mongoUri, { useNewUrlParser: true, useUnifiedTopology: true })
     .then(() => console.log("MongoDB Connected"))
     .catch(err => console.log(err));
 
@@ -343,6 +351,7 @@ app.get("/api/reports/dashboard", async (req, res) => {
 // Serve static files
 app.use("/uploads", express.static("uploads"));
 
-app.listen(5001, () => {
-    console.log("Server running on port 5001");
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
 });
