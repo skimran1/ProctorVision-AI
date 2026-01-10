@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { BarChart, Clock, CheckCircle, Search, Filter } from 'lucide-react';
+import { API_BASE_URL } from '../config';
 import './DashboardPage.css';
 
 const ReportAnalytics = () => {
@@ -17,7 +18,7 @@ const ReportAnalytics = () => {
 
     const fetchAnalytics = async () => {
         try {
-            const response = await fetch('http://localhost:5001/api/reports/dashboard');
+            const response = await fetch(`${API_BASE_URL}/api/reports/dashboard`);
             const data = await response.json();
             setAnalytics(data);
         } catch (error) {

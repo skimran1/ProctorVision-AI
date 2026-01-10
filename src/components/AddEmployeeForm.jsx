@@ -1,50 +1,56 @@
 import React, { useState } from 'react';
 import { Upload, Save, X, CheckCircle, AlertCircle } from 'lucide-react';
 import './DashboardPage.css';
+import { API_BASE_URL } from '../config';
 
-const AddEmployeeForm = () => {
+const AddEmployeeForm = ({ onClose, onAdd }) => {
     const [formData, setFormData] = useState({
         fullName: '',
         email: '',
         phone: '',
-        employeeId: '', // Manual ID
         department: '',
         designation: '',
-        roleType: '',
+        roleType: 'Full-time',
         joiningDate: '',
         workLocation: '',
         gender: '',
         address: '',
         emergencyName: '',
-        emergencyNumber: ''
+        emergencyNumber: '',
+        employeeId: '',
+        profilePhoto: null
     });
-    const [profilePhoto, setProfilePhoto] = useState(null);
+    const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState({ type: '', text: '' });
-    const [isLoading, setIsLoading] = useState(false);
     const [createdCreds, setCreatedCreds] = useState(null);
 
-    const handleInputChange = (e) => {
+    const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData({ ...formData, [name]: value });
     };
 
     const handleFileChange = (e) => {
-        setProfilePhoto(e.target.files[0]);
+        setFormData({ ...formData, profilePhoto: e.target.files[0] });
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setIsLoading(true);
+        setLoading(true);
         setMessage({ type: '', text: '' });
         setCreatedCreds(null);
 
         const data = new FormData();
-        Object.keys(formData).forEach(key => data.append(key, formData[key]));
+        Object.keys(formData).forEach(key => {
+            if (key === 'profilePhoto' && formData[key]) {
+                data.append(key, formData[key]);
+            } else if (key !== 'profilePhoto') {
+                data.append(key, formData[key]);
+            }
+        });
         data.append('systemRole', 'employee'); // Hardcoded role
-        if (profilePhoto) data.append('profilePhoto', profilePhoto);
 
         try {
-            const response = await fetch('http://localhost:5001/api/employees', {
+            const response = await fetch(`${API_BASE_URL} /api/employees`, {
                 method: 'POST',
                 body: data,
             });
@@ -84,12 +90,12 @@ const AddEmployeeForm = () => {
             </div>
 
             {message.text && (
-                <div className={`message-box ${message.type}`} style={{
+                <div className={`message - box ${message.type} `} style={{
                     padding: '1rem',
                     borderRadius: '8px',
                     marginBottom: '1rem',
                     background: message.type === 'success' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-                    border: `1px solid ${message.type === 'success' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)'}`,
+                    border: `1px solid ${message.type === 'success' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)'} `,
                     color: message.type === 'success' ? '#10b981' : '#ef4444',
                     display: 'flex',
                     alignItems: 'center',

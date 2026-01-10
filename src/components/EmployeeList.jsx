@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, Filter } from 'lucide-react';
 import EmployeeDetailModal from './EmployeeDetailModal';
 import './DashboardPage.css';
+import { API_BASE_URL } from '../config';
 
 const EmployeeList = () => {
     const [employees, setEmployees] = useState([]);
@@ -62,7 +63,7 @@ const EmployeeList = () => {
                         <div key={emp._id} className="employee-card" onClick={() => setSelectedEmployee(emp)}>
                             <div className="card-avatar">
                                 {emp.profilePhoto ? (
-                                    <img src={`http://localhost:5001/${emp.profilePhoto}`} alt={emp.fullName || 'Employee'} />
+                                    <img src={`${API_BASE_URL}/${emp.profilePhoto}`} alt={emp.fullName || 'Employee'} />
                                 ) : (
                                     <div className="avatar-placeholder">{(emp.fullName && emp.fullName.charAt(0)) || '?'}</div>
                                 )}
