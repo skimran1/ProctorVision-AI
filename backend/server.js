@@ -277,6 +277,69 @@ app.get("/api/tests", async (req, res) => {
     }
 });
 
+// Report Analytics Endpoint
+app.get("/api/reports/dashboard", async (req, res) => {
+    try {
+        const totalTests = await Test.countDocuments();
+        const completedTests = await Test.countDocuments({ status: "Completed" });
+        const pendingTests = await Test.countDocuments({ status: "Pending" });
+
+        // Calculate Average Score of Completed Tests
+        const completedTestsData = await Test.find({ status: "Completed" }, { obtainedMarks: 1, totalMarks: 1 });
+        let totalObtained = 0;
+        let totalMax = 0;
+
+        completedTestsData.forEach(test => {
+            totalObtained += test.obtainedMarks || 0;
+            totalMax += test.totalMarks || 100;
+        });
+
+        const avgScore = totalMax > 0 ? Math.round((totalObtained / totalMax) * 100) : 0;
+
+        // Recent Activity (Last 50 tests of any status for reporting table)
+        // Fetch Recent Activity (Limit 50)
+        const recentTestsPromise = Test.find()
+            .sort({ assignedDate: -1 })
+            .limit(50)
+            .select("employeeName topic obtainedMarks totalMarks status assignedDate");
+
+        // Fetch ALL Pending Tests (to ensure they appear in the list regardless of age)
+        const pendingTestsDetailsPromise = Test.find({ status: "Pending" })
+            .sort({ assignedDate: -1 })
+            .select("employeeName topic obtainedMarks totalMarks status assignedDate");
+
+        const [recentTestsData, pendingTestsData] = await Promise.all([recentTestsPromise, pendingTestsDetailsPromise]);
+
+        // Merge and Deduplicate
+        const testMap = new Map();
+
+        // Add Pending tests first (so they are definitely included)
+        pendingTestsData.forEach(test => testMap.set(test._id.toString(), test));
+
+        // Add Recent tests (this will overwrite duplicates, which is fine as data is same)
+        recentTestsData.forEach(test => testMap.set(test._id.toString(), test));
+
+        // Convert back to array and sort by date descending
+        const recentTests = Array.from(testMap.values()).sort((a, b) =>
+            new Date(b.assignedDate) - new Date(a.assignedDate)
+        );
+
+        res.json({
+            stats: {
+                totalTests,
+                completedTests,
+                pendingTests,
+                avgScore
+            },
+            recentTests
+        });
+
+    } catch (error) {
+        console.error("Error fetching report analytics:", error);
+        res.status(500).json({ error: "Error fetching analytics" });
+    }
+});
+
 // Serve static files
 app.use("/uploads", express.static("uploads"));
 

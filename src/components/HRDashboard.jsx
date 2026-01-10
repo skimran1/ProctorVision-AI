@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import './DashboardPage.css'; // Reusing styles
+import './DashboardPage.css';
 import { Users, FileText, Settings, LogOut, UserPlus } from 'lucide-react';
 import AddEmployeeForm from './AddEmployeeForm';
 import EmployeeList from './EmployeeList';
+import ReportAnalytics from './ReportAnalytics';
 
 const HRDashboard = () => {
     const [activeTab, setActiveTab] = useState('employees');
@@ -38,10 +39,7 @@ const HRDashboard = () => {
                         <EmployeeList />
                     )}
                     {activeTab === 'reports' && (
-                        <div>
-                            <h1>Reports</h1>
-                            <p>View recruitment reports and analytics.</p>
-                        </div>
+                        <ReportAnalytics />
                     )}
                     {activeTab === 'settings' && (
                         <div>

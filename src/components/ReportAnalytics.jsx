@@ -1,0 +1,197 @@
+import React, { useEffect, useState } from 'react';
+import { BarChart, Clock, CheckCircle, Search, Filter } from 'lucide-react';
+import './DashboardPage.css';
+
+const ReportAnalytics = () => {
+    const [analytics, setAnalytics] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    // Filter States
+    const [searchTerm, setSearchTerm] = useState('');
+    const [showCompleted, setShowCompleted] = useState(true);
+    const [showPending, setShowPending] = useState(true);
+
+    useEffect(() => {
+        fetchAnalytics();
+    }, []);
+
+    const fetchAnalytics = async () => {
+        try {
+            const response = await fetch('http://localhost:5001/api/reports/dashboard');
+            const data = await response.json();
+            setAnalytics(data);
+        } catch (error) {
+            console.error("Error loading reports:", error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    if (loading) return <div style={{ color: '#fff', textAlign: 'center', padding: '2rem' }}>Loading Reports...</div>;
+    if (!analytics) return <div style={{ color: '#ef4444', textAlign: 'center' }}>Failed to load reports.</div>;
+
+    const { stats, recentTests } = analytics;
+
+    // Filter Logic
+    const filteredTests = recentTests.filter(test => {
+        const matchesSearch = (test.employeeName?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+            (test.topic?.toLowerCase() || '').includes(searchTerm.toLowerCase());
+
+        const isCompleted = test.status === 'Completed';
+        const isPending = test.status === 'Pending';
+
+        if (showCompleted && showPending) return matchesSearch;
+        if (showCompleted && isCompleted) return matchesSearch;
+        if (showPending && isPending) return matchesSearch;
+        return false;
+    });
+
+    return (
+        <div style={{ padding: '1rem' }}>
+            <h1 style={{ color: '#f8fafc', marginBottom: '1.5rem' }}>Recruitment Analytics</h1>
+
+            {/* Stats Cards */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
+                <div className="card" style={{ background: 'rgba(99, 102, 241, 0.1)', border: '1px solid rgba(99, 102, 241, 0.2)', padding: '1.5rem', borderRadius: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.5rem' }}>
+                        <BarChart size={24} color="#818cf8" />
+                        <h3 style={{ color: '#cbd5e1', margin: 0, fontSize: '0.9rem' }}>Total Tests</h3>
+                    </div>
+                    <p style={{ fontSize: '2rem', fontWeight: 'bold', color: '#f8fafc', margin: 0 }}>{stats?.totalTests || 0}</p>
+                </div>
+
+                <div className="card" style={{ background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.2)', padding: '1.5rem', borderRadius: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.5rem' }}>
+                        <CheckCircle size={24} color="#10b981" />
+                        <h3 style={{ color: '#cbd5e1', margin: 0, fontSize: '0.9rem' }}>Completed</h3>
+                    </div>
+                    <p style={{ fontSize: '2rem', fontWeight: 'bold', color: '#f8fafc', margin: 0 }}>{stats?.completedTests || 0}</p>
+                </div>
+
+                <div className="card" style={{ background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.2)', padding: '1.5rem', borderRadius: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.5rem' }}>
+                        <Clock size={24} color="#f59e0b" />
+                        <h3 style={{ color: '#cbd5e1', margin: 0, fontSize: '0.9rem' }}>Pending</h3>
+                    </div>
+                    <p style={{ fontSize: '2rem', fontWeight: 'bold', color: '#f8fafc', margin: 0 }}>{stats?.pendingTests || 0}</p>
+                </div>
+
+                <div className="card" style={{ background: 'rgba(236, 72, 153, 0.1)', border: '1px solid rgba(236, 72, 153, 0.2)', padding: '1.5rem', borderRadius: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.5rem' }}>
+                        <BarChart size={24} color="#ec4899" />
+                        <h3 style={{ color: '#cbd5e1', margin: 0, fontSize: '0.9rem' }}>Avg Score</h3>
+                    </div>
+                    <p style={{ fontSize: '2rem', fontWeight: 'bold', color: '#f8fafc', margin: 0 }}>{stats?.avgScore || 0}%</p>
+                </div>
+            </div>
+
+            {/* Filters and Controls */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '1rem' }}>
+                <h2 style={{ color: '#f8fafc', margin: 0, fontSize: '1.2rem' }}>Recent Student Performance</h2>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    {/* Search Bar */}
+                    <div style={{ position: 'relative' }}>
+                        <Search size={18} color="#94a3b8" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
+                        <input
+                            type="text"
+                            placeholder="Search student or topic..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            style={{
+                                background: 'rgba(255, 255, 255, 0.05)',
+                                border: '1px solid rgba(255, 255, 255, 0.1)',
+                                padding: '0.5rem 0.5rem 0.5rem 2.5rem',
+                                borderRadius: '8px',
+                                color: '#fff',
+                                width: '250px'
+                            }}
+                        />
+                    </div>
+
+                    {/* Checkbox Filters */}
+                    <div style={{ display: 'flex', gap: '1rem', background: 'rgba(255,255,255,0.05)', padding: '0.5rem 1rem', borderRadius: '8px' }}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#cbd5e1', cursor: 'pointer' }}>
+                            <input
+                                type="checkbox"
+                                checked={showCompleted}
+                                onChange={(e) => setShowCompleted(e.target.checked)}
+                                style={{ accentColor: '#10b981' }}
+                            />
+                            Completed
+                        </label>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#cbd5e1', cursor: 'pointer' }}>
+                            <input
+                                type="checkbox"
+                                checked={showPending}
+                                onChange={(e) => setShowPending(e.target.checked)}
+                                style={{ accentColor: '#f59e0b' }}
+                            />
+                            Pending
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            {/* Recent Activity Table */}
+            <div className="table-container" style={{ background: 'rgba(30, 41, 59, 0.5)', borderRadius: '12px', overflow: 'hidden' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', color: '#cbd5e1' }}>
+                    <thead>
+                        <tr style={{ background: 'rgba(255, 255, 255, 0.05)', textAlign: 'left' }}>
+                            <th style={{ padding: '1rem' }}>Candidate</th>
+                            <th style={{ padding: '1rem' }}>Topic</th>
+                            <th style={{ padding: '1rem' }}>Score</th>
+                            <th style={{ padding: '1rem' }}>Status</th>
+                            <th style={{ padding: '1rem' }}>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {filteredTests.length > 0 ? (
+                            filteredTests.map((test) => (
+                                <tr key={test._id} style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)' }}>
+                                    <td style={{ padding: '1rem', color: '#f8fafc' }}>{test.employeeName}</td>
+                                    <td style={{ padding: '1rem' }}>{test.topic}</td>
+                                    <td style={{ padding: '1rem' }}>
+                                        {test.status === 'Completed' ? (
+                                            <span style={{
+                                                color: (test.obtainedMarks / test.totalMarks) > 0.7 ? '#10b981' :
+                                                    (test.obtainedMarks / test.totalMarks) > 0.4 ? '#f59e0b' : '#ef4444',
+                                                fontWeight: 'bold'
+                                            }}>
+                                                {test.obtainedMarks} / {test.totalMarks}
+                                            </span>
+                                        ) : (
+                                            <span style={{ color: '#94a3b8' }}>-</span>
+                                        )}
+                                    </td>
+                                    <td style={{ padding: '1rem' }}>
+                                        <span style={{
+                                            padding: '0.25rem 0.75rem',
+                                            borderRadius: '20px',
+                                            fontSize: '0.85rem',
+                                            background: test.status === 'Completed' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(245, 158, 11, 0.2)',
+                                            color: test.status === 'Completed' ? '#10b981' : '#f59e0b'
+                                        }}>
+                                            {test.status}
+                                        </span>
+                                    </td>
+                                    <td style={{ padding: '1rem', fontSize: '0.9rem', color: '#94a3b8' }}>
+                                        {new Date(test.assignedDate).toLocaleDateString()}
+                                    </td>
+                                </tr>
+                            ))
+                        ) : (
+                            <tr>
+                                <td colSpan="5" style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>
+                                    No tests found matching your filters.
+                                </td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+};
+
+export default ReportAnalytics;
