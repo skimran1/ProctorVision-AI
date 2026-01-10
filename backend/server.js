@@ -301,12 +301,12 @@ app.get("/api/reports/dashboard", async (req, res) => {
         const recentTestsPromise = Test.find()
             .sort({ assignedDate: -1 })
             .limit(50)
-            .select("employeeName topic obtainedMarks totalMarks status assignedDate");
+            .select("employeeName topic obtainedMarks totalMarks status assignedDate proctoringLogs");
 
         // Fetch ALL Pending Tests (to ensure they appear in the list regardless of age)
         const pendingTestsDetailsPromise = Test.find({ status: "Pending" })
             .sort({ assignedDate: -1 })
-            .select("employeeName topic obtainedMarks totalMarks status assignedDate");
+            .select("employeeName topic obtainedMarks totalMarks status assignedDate proctoringLogs");
 
         const [recentTestsData, pendingTestsData] = await Promise.all([recentTestsPromise, pendingTestsDetailsPromise]);
 

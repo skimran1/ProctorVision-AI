@@ -141,6 +141,7 @@ const ReportAnalytics = () => {
                             <th style={{ padding: '1rem' }}>Candidate</th>
                             <th style={{ padding: '1rem' }}>Topic</th>
                             <th style={{ padding: '1rem' }}>Score</th>
+                            <th style={{ padding: '1rem' }}>Tab Switches</th>
                             <th style={{ padding: '1rem' }}>Status</th>
                             <th style={{ padding: '1rem' }}>Date</th>
                         </tr>
@@ -163,6 +164,14 @@ const ReportAnalytics = () => {
                                         ) : (
                                             <span style={{ color: '#94a3b8' }}>-</span>
                                         )}
+                                    </td>
+                                    <td style={{ padding: '1rem', textAlign: 'center' }}>
+                                        <span style={{
+                                            color: (test.proctoringLogs?.filter(l => l.logType === 'TAB_SWITCH').length || 0) > 0 ? '#ef4444' : '#94a3b8',
+                                            fontWeight: (test.proctoringLogs?.filter(l => l.logType === 'TAB_SWITCH').length || 0) > 0 ? 'bold' : 'normal'
+                                        }}>
+                                            {test.proctoringLogs?.filter(l => l.logType === 'TAB_SWITCH').length || 0}
+                                        </span>
                                     </td>
                                     <td style={{ padding: '1rem' }}>
                                         <span style={{
