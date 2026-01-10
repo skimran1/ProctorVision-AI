@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "start": "node backend/server.js",
-    "build": "npm install --prefix backend && vite build",
+    "build": "npm install && npm install --prefix backend && vite build",
     "lint": "eslint .",
     "preview": "vite preview"
   },
