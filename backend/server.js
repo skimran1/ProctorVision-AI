@@ -10,7 +10,7 @@ const app = express();
 app.use(express.json());
 app.use(cors());
 
-mongoose.connect("mongodb://localhost:27017/proctorvision")
+mongoose.connect("mongodb+srv://skimran740434_db_user:wqzkjzS5os7Q0jnG@cluster0.zzlejlz.mongodb.net/proctorvision")
     .then(() => console.log("MongoDB Connected"))
     .catch(err => console.log(err));
 
