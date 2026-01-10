@@ -3,6 +3,8 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Clock, CheckCircle, AlertCircle, Play, Check, X, ArrowLeft, Camera, Mic, AlertTriangle } from 'lucide-react';
 import '../components/DashboardPage.css';
 
+import { puterAIService } from '../services/puterAIService';
+
 const TestTakingPage = () => {
     const { testId } = useParams();
     const navigate = useNavigate();
@@ -44,22 +46,21 @@ const TestTakingPage = () => {
             }
 
             try {
-                const response = await fetch('http://localhost:5001/api/tests/start', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(details)
-                });
+                // REPLACED: Backend Call -> Frontend Puter.js Call
+                // const response = await fetch('http://localhost:5001/api/tests/start', { ... });
 
-                if (!response.ok) throw new Error('Failed to generate test');
+                const data = await puterAIService.generateTest(details);
 
-                const data = await response.json();
                 setTestData(data);
+                // Save to local storage for persistence
+                localStorage.setItem('currentTest', JSON.stringify(data));
+
                 setTimeout(() => {
                     setViewState('INSTRUCTIONS');
                 }, 2000);
             } catch (error) {
                 console.error("Generation error:", error);
-                alert("Failed to generate test. Please try again.");
+                alert(`Failed to generate test. Reason: ${error.message}`);
                 navigate('/dashboard/employee');
             }
         };
@@ -203,10 +204,10 @@ const TestTakingPage = () => {
         // Debounce logs to avoid spamming
         setProctoringLogs(prev => {
             const lastLog = prev[prev.length - 1];
-            if (lastLog && lastLog.type === type && (Date.now() - new Date(lastLog.timestamp).getTime() < 5000)) {
+            if (lastLog && lastLog.logType === type && (Date.now() - new Date(lastLog.timestamp).getTime() < 5000)) {
                 return prev;
             }
-            return [...prev, { timestamp: new Date(), type, message }];
+            return [...prev, { timestamp: new Date(), logType: type, message }];
         });
     };
 

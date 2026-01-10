@@ -15,7 +15,7 @@ const TestSchema = new mongoose.Schema({
     obtainedMarks: { type: Number, default: 0 },
     proctoringLogs: [{
         timestamp: Date,
-        type: String, // 'TAB_SWITCH', 'NOISE_DETECTED', 'FACE_ISSUE'
+        logType: String, // 'TAB_SWITCH', 'NOISE_DETECTED', 'FACE_ISSUE'
         message: String
     }],
     status: { type: String, default: 'Pending' },
