@@ -24,7 +24,7 @@ const AddEmployeeForm = ({ onClose, onAdd }) => {
     const [message, setMessage] = useState({ type: '', text: '' });
     const [createdCreds, setCreatedCreds] = useState(null);
 
-    const handleChange = (e) => {
+    const handleInputChange = (e) => {
         const { name, value } = e.target;
         setFormData({ ...formData, [name]: value });
     };
