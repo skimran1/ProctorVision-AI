@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './DashboardPage.css';
-import { CheckSquare, Calendar, LogOut, Clock, CheckCircle, Play, X, AlertCircle, BookOpen, TrendingUp, Award, User, Mail, Phone, MapPin, Briefcase, Menu } from 'lucide-react';
+import { CheckSquare, Calendar, LogOut, Clock, CheckCircle, Play, X, AlertCircle, BookOpen, TrendingUp, Award, User, Mail, Phone, MapPin, Briefcase, Menu, Bell } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../config';
 
@@ -13,6 +13,12 @@ const EmployeeDashboard = () => {
     const [user] = useState(JSON.parse(localStorage.getItem('user')));
     const [showProfile, setShowProfile] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+    // Notifications State
+    const [notifications, setNotifications] = useState([]);
+    const [showNotifications, setShowNotifications] = useState(false);
+    const unreadCount = notifications.filter(n => !n.isRead).length;
+
     const navigate = useNavigate();
 
     // Stats Calculation
@@ -33,6 +39,12 @@ const EmployeeDashboard = () => {
             navigate('/login');
         }
     }, [navigate]);
+
+    useEffect(() => {
+        if (employee && employee.employeeId) {
+            fetchNotifications(employee.employeeId);
+        }
+    }, [employee]);
 
     const fetchTests = async (email) => {
         try {
@@ -57,6 +69,25 @@ const EmployeeDashboard = () => {
         } catch (error) {
             console.error('Error fetching employee details:', error);
         }
+    };
+
+    const fetchNotifications = async (empId) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/notifications/${empId}`);
+            if (response.ok) {
+                const data = await response.json();
+                setNotifications(data);
+            }
+        } catch (error) {
+            console.error("Error fetching notifications:", error);
+        }
+    };
+
+    const markAsRead = async (id) => {
+        try {
+            await fetch(`${API_BASE_URL}/api/notifications/${id}/read`, { method: 'PUT' });
+            setNotifications(prev => prev.map(n => n._id === id ? { ...n, isRead: true } : n));
+        } catch (error) { console.error("Error marking read:", error); }
     };
 
     const pendingTests = tests.filter(test => test.status === 'Pending');
@@ -102,14 +133,71 @@ const EmployeeDashboard = () => {
             </aside>
             <main className="main-content">
                 <div className="content-area">
-                    <header className="dashboard-header">
-                        <div className="navbar-actions" style={{ display: 'flex', alignItems: 'center' }}>
-                            <button className="mobile-menu-btn" onClick={() => setIsMobileMenuOpen(true)}>
-                                <Menu size={24} />
-                            </button>
-                            <h1>Welcome, {user?.email?.split('@')[0] || 'Employee'}</h1>
+                    <header className="dashboard-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div className="header-left">
+                            <div className="navbar-actions" style={{ display: 'flex', alignItems: 'center' }}>
+                                <button className="mobile-menu-btn" onClick={() => setIsMobileMenuOpen(true)}>
+                                    <Menu size={24} />
+                                </button>
+                                <div>
+                                    <h1>Welcome, {user?.email?.split('@')[0] || 'Employee'}</h1>
+                                    <p>Manage your assigned tests and track your progress.</p>
+                                </div>
+                            </div>
                         </div>
-                        <p>Manage your assigned tests and track your progress.</p>
+                        {/* Notification Bell */}
+                        <div style={{ position: 'relative', marginRight: '1rem' }}>
+                            <button
+                                onClick={() => setShowNotifications(!showNotifications)}
+                                style={{ background: 'rgba(255,255,255,0.1)', border: 'none', padding: '0.75rem', borderRadius: '50%', color: 'white', cursor: 'pointer', position: 'relative' }}
+                            >
+                                <Bell size={20} />
+                                {unreadCount > 0 && (
+                                    <span style={{
+                                        position: 'absolute', top: '0', right: '0', background: '#ef4444', color: 'white',
+                                        fontSize: '0.7rem', width: '18px', height: '18px', borderRadius: '50%',
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold'
+                                    }}>
+                                        {unreadCount}
+                                    </span>
+                                )}
+                            </button>
+
+                            {/* Notification Dropdown */}
+                            {showNotifications && (
+                                <div style={{
+                                    position: 'absolute', top: '50px', right: '0', width: '320px',
+                                    background: '#1e293b', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px',
+                                    boxShadow: '0 4px 20px rgba(0,0,0,0.5)', zIndex: 1000, overflow: 'hidden'
+                                }}>
+                                    <div style={{ padding: '1rem', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <h3 style={{ margin: 0, fontSize: '1rem', color: '#f8fafc' }}>Notifications</h3>
+                                        <button onClick={() => setShowNotifications(false)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}><X size={16} /></button>
+                                    </div>
+                                    <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                        {notifications.length > 0 ? (
+                                            notifications.map(note => (
+                                                <div
+                                                    key={note._id}
+                                                    onClick={() => !note.isRead && markAsRead(note._id)}
+                                                    style={{
+                                                        padding: '1rem', borderBottom: '1px solid rgba(255,255,255,0.05)',
+                                                        background: note.isRead ? 'transparent' : 'rgba(99, 102, 241, 0.1)',
+                                                        cursor: !note.isRead ? 'pointer' : 'default',
+                                                        transition: 'background 0.2s'
+                                                    }}
+                                                >
+                                                    <p style={{ margin: '0 0 0.5rem 0', fontSize: '0.9rem', color: '#e2e8f0' }}>{note.message}</p>
+                                                    <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{new Date(note.date).toLocaleDateString()} • {new Date(note.date).toLocaleTimeString()}</span>
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.9rem' }}>No notifications</div>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
                     </header>
 
                     {/* Stats Grid */}

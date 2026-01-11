@@ -12,6 +12,7 @@ const Admin = require("./models/Admin");
 const Employee = require("./models/Employee");
 const Test = require("./models/Test");
 const Group = require("./models/Group");
+const Notification = require('./models/Notification');
 const { generateTest } = require("./ai/geminiService");
 
 const createDefaultAdmin = require("./seedAdmin");
@@ -147,16 +148,33 @@ app.post("/api/tests", async (req, res) => {
             const tests = employees.map(emp => ({
                 ...testDetails,
                 employeeId: emp.employeeId,
-                employeeName: emp.fullName, // Ensure frontend sends 'fullName' as part of employee object
+                employeeName: emp.fullName,
                 email: emp.email,
                 phone: emp.phone
             }));
-            await Test.insertMany(tests);
+            const createdTests = await Test.insertMany(tests);
+
+            // Create Notifications for Bulk
+            const notifications = employees.map(emp => ({
+                recipientId: emp.employeeId,
+                message: `New Test Assigned: ${testDetails.topic}`,
+                type: 'alert'
+            }));
+            await Notification.insertMany(notifications);
+
             res.status(201).json({ message: `Successfully assigned test to ${employees.length} employees` });
         } else {
-            // Single Assignment (Backward Compatibility)
+            // Single Assignment
             const newTest = new Test(req.body);
             await newTest.save();
+
+            // Create Notification
+            await new Notification({
+                recipientId: req.body.employeeId,
+                message: `New Test Assigned: ${req.body.topic}`,
+                type: 'alert'
+            }).save();
+
             res.status(201).json({ message: "Test assigned successfully" });
         }
     } catch (error) {
@@ -250,6 +268,40 @@ app.delete("/api/groups/:id", async (req, res) => {
         res.json({ message: "Group deleted successfully" });
     } catch (error) {
         res.status(500).json({ error: "Error deleting group" });
+    }
+});
+
+// --- Notification API ---
+
+// Create Notification (Manual Message)
+app.post("/api/notifications", async (req, res) => {
+    try {
+        const { recipientId, message, type } = req.body;
+        const notification = new Notification({ recipientId, message, type });
+        await notification.save();
+        res.status(201).json(notification);
+    } catch (error) {
+        res.status(500).json({ error: "Error sending notification" });
+    }
+});
+
+// Get Notifications for Employee
+app.get("/api/notifications/:employeeId", async (req, res) => {
+    try {
+        const notifications = await Notification.find({ recipientId: req.params.employeeId }).sort({ date: -1 });
+        res.json(notifications);
+    } catch (error) {
+        res.status(500).json({ error: "Error fetching notifications" });
+    }
+});
+
+// Mark Notification as Read
+app.put("/api/notifications/:id/read", async (req, res) => {
+    try {
+        await Notification.findByIdAndUpdate(req.params.id, { isRead: true });
+        res.json({ message: "Marked as read" });
+    } catch (error) {
+        res.status(500).json({ error: "Error updating notification" });
     }
 });
 
