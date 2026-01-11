@@ -9,6 +9,7 @@ import { puterAIService } from '../services/puterAIService';
 const TestTakingPage = () => {
     const { testId } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
 
     // States: 'GENERATING', 'INSTRUCTIONS', 'TAKING', 'SUBMITTED', 'REVIEW'
     const [viewState, setViewState] = useState('GENERATING');
