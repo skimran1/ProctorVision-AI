@@ -16,7 +16,7 @@ const EmployeeDashboard = () => {
     useEffect(() => {
         if (user && user.email) {
             setEmployee(user);
-            fetchtest(user.email);
+            fetchTests(user.email);
         } else {
             navigate('/login');
         }
