@@ -2,13 +2,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Clock, CheckCircle, AlertCircle, Play, Check, X, ArrowLeft, Camera, Mic, AlertTriangle } from 'lucide-react';
 import '../components/DashboardPage.css';
+import { API_BASE_URL, PYTHON_API_BASE_URL } from '../config';
 
 import { puterAIService } from '../services/puterAIService';
 
 const TestTakingPage = () => {
     const { testId } = useParams();
     const navigate = useNavigate();
-    const location = useLocation();
 
     // States: 'GENERATING', 'INSTRUCTIONS', 'TAKING', 'SUBMITTED', 'REVIEW'
     const [viewState, setViewState] = useState('GENERATING');
@@ -47,7 +47,7 @@ const TestTakingPage = () => {
 
             try {
                 // REPLACED: Backend Call -> Frontend Puter.js Call
-                // const response = await fetch('http://localhost:5001/api/tests/start', { ... });
+                // const response = await fetch(`${API_BASE_URL}/api/tests/start`, { ... });
 
                 const data = await puterAIService.generateTest(details);
 
@@ -146,7 +146,7 @@ const TestTakingPage = () => {
         const imageData = canvas.toDataURL('image/jpeg', 0.5);
 
         try {
-            const response = await fetch('http://localhost:5002/process_frame', {
+            const response = await fetch(`${PYTHON_API_BASE_URL}/process_frame`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ image: imageData })
@@ -245,7 +245,7 @@ const TestTakingPage = () => {
         setObtainedMarks(score);
 
         try {
-            const response = await fetch('http://localhost:5001/api/tests/submit', {
+            const response = await fetch(`${API_BASE_URL}/api/tests/submit`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

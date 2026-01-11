@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Mail, Phone, MapPin, Briefcase, Calendar, Award, FileText } from 'lucide-react';
 import './DashboardPage.css';
 import AssignTestForm from './AssignTestForm';
+import { API_BASE_URL } from '../config';
 
 const EmployeeDetailModal = ({ employee, onClose }) => {
     const [showAssignForm, setShowAssignForm] = useState(false);
@@ -25,18 +26,18 @@ const EmployeeDetailModal = ({ employee, onClose }) => {
                         <div className="modal-header">
                             <div className="modal-avatar">
                                 {employee.profilePhoto ? (
-                                    <img src={`http://localhost:5001/${employee.profilePhoto}`} alt={employee.fullName} />
+                                    <img src={`${API_BASE_URL}/${employee.profilePhoto}`} alt={employee.fullName} />
                                 ) : (
                                     <div className="avatar-placeholder" style={{ fontSize: '2.5rem' }}>
                                         {employee.fullName ? employee.fullName.charAt(0) : '?'}
                                     </div>
                                 )}
-                            </div>
+                            </div >
                             <div className="modal-title">
                                 <h2>{employee.fullName}</h2>
                                 <span className="badge">{employee.designation}</span>
                             </div>
-                        </div>
+                        </div >
 
                         <div className="detail-section">
                             <h3>Contact & Work Info</h3>
@@ -80,8 +81,8 @@ const EmployeeDetailModal = ({ employee, onClose }) => {
                         </div>
                     </>
                 )}
-            </div>
-        </div>
+            </div >
+        </div >
     );
 };
 

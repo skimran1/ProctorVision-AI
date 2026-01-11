@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Save, X, CheckCircle, AlertCircle } from 'lucide-react';
 import './DashboardPage.css';
+import { API_BASE_URL } from '../config';
 
 const AssignTestForm = ({ employee, onClose }) => {
     const [formData, setFormData] = useState({
@@ -34,7 +35,7 @@ const AssignTestForm = ({ employee, onClose }) => {
         };
 
         try {
-            const response = await fetch('http://localhost:5001/api/tests', {
+            const response = await fetch(`${API_BASE_URL}/api/tests`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),

@@ -2,21 +2,21 @@ import React, { useState, useEffect } from 'react';
 import './DashboardPage.css';
 import { CheckSquare, Calendar, LogOut, Clock, CheckCircle, Play, X, AlertCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../config';
 
 const EmployeeDashboard = () => {
     const [activeTab, setActiveTab] = useState('pending');
     const [tests, setTests] = useState([]);
     const [selectedTest, setSelectedTest] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
-    const [user, setUser] = useState(null);
+    const [employee, setEmployee] = useState(null);
+    const [user] = useState(JSON.parse(localStorage.getItem('user')));
     const navigate = useNavigate();
 
     useEffect(() => {
-        const storedUser = localStorage.getItem('user');
-        if (storedUser) {
-            const parsedUser = JSON.parse(storedUser);
-            setUser(parsedUser);
-            fetchTests(parsedUser.email);
+        if (user && user.email) {
+            setEmployee(user);
+            fetchtest(user.email);
         } else {
             navigate('/login');
         }
@@ -24,7 +24,7 @@ const EmployeeDashboard = () => {
 
     const fetchTests = async (email) => {
         try {
-            const response = await fetch(`http://localhost:5001/api/tests?email=${email}`);
+            const response = await fetch(`${API_BASE_URL}/api/tests?email=${email}`);
             const data = await response.json();
             setTests(data);
         } catch (error) {

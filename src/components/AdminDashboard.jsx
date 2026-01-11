@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import './DashboardPage.css';
 import { Shield, Users, Settings, LogOut, Database, UserPlus, CheckCircle, AlertCircle } from 'lucide-react';
 
+import { API_BASE_URL } from '../config';
+
 const AdminDashboard = () => {
     const [newUser, setNewUser] = useState({ email: '', password: '', role: 'candidate' });
     const [message, setMessage] = useState({ type: '', text: '' });
@@ -18,7 +20,7 @@ const AdminDashboard = () => {
         setMessage({ type: '', text: '' });
 
         try {
-            const response = await fetch('http://localhost:5001/api/users', {
+            const response = await fetch(`${API_BASE_URL}/api/users`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(newUser),

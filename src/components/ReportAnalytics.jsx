@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { BarChart, Clock, CheckCircle, Search, Filter } from 'lucide-react';
+import { API_BASE_URL } from '../config';
 import './DashboardPage.css';
 
 const ReportAnalytics = () => {
     const [analytics, setAnalytics] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState(true);
 
     // Filter States
     const [searchTerm, setSearchTerm] = useState('');
@@ -17,17 +18,17 @@ const ReportAnalytics = () => {
 
     const fetchAnalytics = async () => {
         try {
-            const response = await fetch('http://localhost:5001/api/reports/dashboard');
+            const response = await fetch(`${API_BASE_URL}/api/reports/dashboard`);
             const data = await response.json();
             setAnalytics(data);
         } catch (error) {
             console.error("Error loading reports:", error);
         } finally {
-            setLoading(false);
+            setIsLoading(false);
         }
     };
 
-    if (loading) return <div style={{ color: '#fff', textAlign: 'center', padding: '2rem' }}>Loading Reports...</div>;
+    if (isLoading) return <div style={{ color: '#fff', textAlign: 'center', padding: '2rem' }}>Loading Reports...</div>;
     if (!analytics) return <div style={{ color: '#ef4444', textAlign: 'center' }}>Failed to load reports.</div>;
 
     const { stats, recentTests } = analytics;
