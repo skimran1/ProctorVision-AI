@@ -7,6 +7,7 @@ import { API_BASE_URL } from '../config';
 const LoginPage = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
     const navigate = useNavigate();
 
@@ -70,7 +71,7 @@ const LoginPage = () => {
 
                 {error && <div className="error-message">{error}</div>}
 
-                <form onSubmit={handleSubmit}>
+                <form onSubmit={handleLogin}>
                     <div className="input-group">
                         <div className="input-wrapper">
                             <Mail className="input-icon" size={20} />
