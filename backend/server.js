@@ -11,6 +11,7 @@ const User = require("./models/User");
 const Admin = require("./models/Admin");
 const Employee = require("./models/Employee");
 const Test = require("./models/Test");
+const Group = require("./models/Group");
 const { generateTest } = require("./ai/geminiService");
 
 const createDefaultAdmin = require("./seedAdmin");
@@ -136,12 +137,30 @@ app.get("/api/employees", async (req, res) => {
 });
 
 // Assign Test
+// Assign Test (Single or Bulk)
 app.post("/api/tests", async (req, res) => {
     try {
-        const newTest = new Test(req.body);
-        await newTest.save();
-        res.status(201).json({ message: "Test assigned successfully" });
+        const { employees, ...testDetails } = req.body;
+
+        if (employees && Array.isArray(employees) && employees.length > 0) {
+            // Bulk Assignment
+            const tests = employees.map(emp => ({
+                ...testDetails,
+                employeeId: emp.employeeId,
+                employeeName: emp.fullName, // Ensure frontend sends 'fullName' as part of employee object
+                email: emp.email,
+                phone: emp.phone
+            }));
+            await Test.insertMany(tests);
+            res.status(201).json({ message: `Successfully assigned test to ${employees.length} employees` });
+        } else {
+            // Single Assignment (Backward Compatibility)
+            const newTest = new Test(req.body);
+            await newTest.save();
+            res.status(201).json({ message: "Test assigned successfully" });
+        }
     } catch (error) {
+        console.error("Assign Test Error:", error);
         res.status(500).json({ error: "Error assigning test" });
     }
 });
@@ -197,6 +216,41 @@ app.get("/api/reports/dashboard", async (req, res) => {
 
         res.json({ stats: { totalTests, completedTests, pendingTests, avgScore }, recentTests });
     } catch (error) { res.status(500).json({ error: "Error fetching analytics" }); }
+});
+
+// --- Group Management API ---
+
+// Create Group
+app.post("/api/groups", async (req, res) => {
+    try {
+        const { name, members } = req.body;
+        const newGroup = new Group({ name, members });
+        await newGroup.save();
+        res.status(201).json(newGroup);
+    } catch (error) {
+        console.error("Create Group Error:", error);
+        res.status(500).json({ error: "Error creating group" });
+    }
+});
+
+// Get All Groups
+app.get("/api/groups", async (req, res) => {
+    try {
+        const groups = await Group.find().populate('members');
+        res.json(groups);
+    } catch (error) {
+        res.status(500).json({ error: "Error fetching groups" });
+    }
+});
+
+// Delete Group
+app.delete("/api/groups/:id", async (req, res) => {
+    try {
+        await Group.findByIdAndDelete(req.params.id);
+        res.json({ message: "Group deleted successfully" });
+    } catch (error) {
+        res.status(500).json({ error: "Error deleting group" });
+    }
 });
 
 // Serve static files
