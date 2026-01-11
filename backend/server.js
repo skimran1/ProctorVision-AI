@@ -223,8 +223,8 @@ app.get("/api/reports/dashboard", async (req, res) => {
         completedTestsData.forEach(t => { totalObtained += t.obtainedMarks || 0; totalMax += t.totalMarks || 100; });
         const avgScore = totalMax > 0 ? Math.round((totalObtained / totalMax) * 100) : 0;
 
-        const recentTestsPromise = Test.find().sort({ assignedDate: -1 }).limit(50).select("employeeName topic obtainedMarks totalMarks status assignedDate proctoringLogs");
-        const pendingTestsDetailsPromise = Test.find({ status: "Pending" }).sort({ assignedDate: -1 }).select("employeeName topic obtainedMarks totalMarks status assignedDate proctoringLogs");
+        const recentTestsPromise = Test.find().sort({ assignedDate: -1 }).limit(50).select("employeeId employeeName topic obtainedMarks totalMarks status assignedDate proctoringLogs");
+        const pendingTestsDetailsPromise = Test.find({ status: "Pending" }).sort({ assignedDate: -1 }).select("employeeId employeeName topic obtainedMarks totalMarks status assignedDate proctoringLogs");
 
         const [recentTestsData, pendingTestsData] = await Promise.all([recentTestsPromise, pendingTestsDetailsPromise]);
         const testMap = new Map();
