@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import './DashboardPage.css';
-import { Shield, Users, Settings, LogOut, Database, UserPlus, CheckCircle, AlertCircle } from 'lucide-react';
+import { Shield, Users, Settings, LogOut, Database, UserPlus, CheckCircle, AlertCircle, Menu } from 'lucide-react';
 
 import { API_BASE_URL } from '../config';
 
@@ -8,6 +8,7 @@ const AdminDashboard = () => {
     const [newUser, setNewUser] = useState({ email: '', password: '', role: 'candidate' });
     const [message, setMessage] = useState({ type: '', text: '' });
     const [isLoading, setIsLoading] = useState(false);
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -43,7 +44,8 @@ const AdminDashboard = () => {
 
     return (
         <div className="dashboard-container">
-            <aside className="sidebar">
+            <div className={`mobile-overlay ${isMobileMenuOpen ? 'open' : ''}`} onClick={() => setIsMobileMenuOpen(false)} />
+            <aside className={`sidebar ${isMobileMenuOpen ? 'open' : ''}`}>
                 <div className="logo"><h2>Admin Panel</h2></div>
                 <nav className="nav-links">
                     <a href="#" className="nav-item active"><Users size={20} /><span>User Management</span></a>
@@ -57,7 +59,12 @@ const AdminDashboard = () => {
             </aside>
             <main className="main-content">
                 <div className="content-area">
-                    <h1>User Management</h1>
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1rem' }}>
+                        <button className="mobile-menu-btn" onClick={() => setIsMobileMenuOpen(true)}>
+                            <Menu size={24} />
+                        </button>
+                        <h1>User Management</h1>
+                    </div>
                     <p>Create and manage user accounts for the system.</p>
 
                     <div className="card-grid" style={{ gridTemplateColumns: '1fr', maxWidth: '600px', marginTop: '2rem' }}>

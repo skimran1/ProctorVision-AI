@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './DashboardPage.css';
-import { CheckSquare, Calendar, LogOut, Clock, CheckCircle, Play, X, AlertCircle, BookOpen, TrendingUp, Award, User, Mail, Phone, MapPin, Briefcase } from 'lucide-react';
+import { CheckSquare, Calendar, LogOut, Clock, CheckCircle, Play, X, AlertCircle, BookOpen, TrendingUp, Award, User, Mail, Phone, MapPin, Briefcase, Menu } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '../config';
 
@@ -12,6 +12,7 @@ const EmployeeDashboard = () => {
     const [employee, setEmployee] = useState(null);
     const [user] = useState(JSON.parse(localStorage.getItem('user')));
     const [showProfile, setShowProfile] = useState(false);
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const navigate = useNavigate();
 
     // Stats Calculation
@@ -83,7 +84,8 @@ const EmployeeDashboard = () => {
 
     return (
         <div className="dashboard-container">
-            <aside className="sidebar">
+            <div className={`mobile-overlay ${isMobileMenuOpen ? 'open' : ''}`} onClick={() => setIsMobileMenuOpen(false)} />
+            <aside className={`sidebar ${isMobileMenuOpen ? 'open' : ''}`}>
                 <div className="logo"><h2>Employee Portal</h2></div>
                 <nav className="nav-links">
                     <a href="#" className="nav-item active"><CheckSquare size={20} /><span>My Tests</span></a>
@@ -101,7 +103,12 @@ const EmployeeDashboard = () => {
             <main className="main-content">
                 <div className="content-area">
                     <header className="dashboard-header">
-                        <h1>Welcome, {user?.email?.split('@')[0] || 'Employee'}</h1>
+                        <div className="navbar-actions" style={{ display: 'flex', alignItems: 'center' }}>
+                            <button className="mobile-menu-btn" onClick={() => setIsMobileMenuOpen(true)}>
+                                <Menu size={24} />
+                            </button>
+                            <h1>Welcome, {user?.email?.split('@')[0] || 'Employee'}</h1>
+                        </div>
                         <p>Manage your assigned tests and track your progress.</p>
                     </header>
 
