@@ -12,6 +12,11 @@ const ReportAnalytics = () => {
     const [showCompleted, setShowCompleted] = useState(true);
     const [showPending, setShowPending] = useState(true);
 
+    // Message Modal State
+    const [showMessageModal, setShowMessageModal] = useState(false);
+    const [selectedStudent, setSelectedStudent] = useState(null);
+    const [messageText, setMessageText] = useState('');
+
     useEffect(() => {
         fetchAnalytics();
     }, []);
@@ -31,9 +36,7 @@ const ReportAnalytics = () => {
     if (isLoading) return <div style={{ color: '#fff', textAlign: 'center', padding: '2rem' }}>Loading Reports...</div>;
     if (!analytics) return <div style={{ color: '#ef4444', textAlign: 'center' }}>Failed to load reports.</div>;
 
-    const [showMessageModal, setShowMessageModal] = useState(false);
-    const [selectedStudent, setSelectedStudent] = useState(null);
-    const [messageText, setMessageText] = useState('');
+
 
     const { stats, recentTests } = analytics;
 
