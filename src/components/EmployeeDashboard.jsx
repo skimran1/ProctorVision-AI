@@ -24,7 +24,7 @@ const EmployeeDashboard = () => {
 
     const fetchTests = async (email) => {
         try {
-            const response = await fetch(`http://localhost:5001/api/tests?email=${email}`);
+            const response = await fetch(`${API_BASE_URL}/api/tests?email=${email}`);
             const data = await response.json();
             setTests(data);
         } catch (error) {

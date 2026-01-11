@@ -29,7 +29,7 @@ const EmployeeList = () => {
 
     const fetchEmployees = async () => {
         try {
-            const response = await fetch('http://localhost:5001/api/employees');
+            const response = await fetch(`${API_BASE_URL}/api/employees`);
             const data = await response.json();
             setEmployees(data);
             setFilteredEmployees(data);

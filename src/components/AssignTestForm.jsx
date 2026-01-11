@@ -35,7 +35,7 @@ const AssignTestForm = ({ employee, onClose }) => {
         };
 
         try {
-            const response = await fetch('http://localhost:5001/api/tests', {
+            const response = await fetch(`${API_BASE_URL}/api/tests`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),
