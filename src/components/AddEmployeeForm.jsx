@@ -50,7 +50,7 @@ const AddEmployeeForm = ({ onClose, onAdd }) => {
         data.append('systemRole', 'employee'); // Hardcoded role
 
         try {
-            const response = await fetch(`${API_BASE_URL} /api/employees`, {
+            const response = await fetch(`${API_BASE_URL}/api/employees`, {
                 method: 'POST',
                 body: data,
             });
