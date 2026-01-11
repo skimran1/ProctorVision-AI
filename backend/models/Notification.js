@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
 const notificationSchema = new mongoose.Schema({
-    recipientId: { type: mongoose.Schema.Types.ObjectId, ref: 'Employee', required: true },
+    recipientId: { type: String, required: true }, // Stores 'employeeId' (string) not _id
     sender: { type: String, default: 'HR' }, // 'HR' or 'System'
     message: { type: String, required: true },
     type: { type: String, enum: ['info', 'alert', 'success'], default: 'info' },
