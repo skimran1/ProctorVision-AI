@@ -69,11 +69,8 @@ const AddEmployeeForm = ({ onClose, onAdd }) => {
 
             // Reset form
             setFormData({
-                fullName: '', email: '', phone: '', employeeId: '', department: '', designation: '',
-                roleType: '', joiningDate: '', workLocation: '', gender: '',
-                address: '', emergencyName: '', emergencyNumber: ''
+                address: '', emergencyName: '', emergencyNumber: '', profilePhoto: null
             });
-            setProfilePhoto(null);
 
         } catch (error) {
             setMessage({ type: 'error', text: error.message });
@@ -228,7 +225,7 @@ const AddEmployeeForm = ({ onClose, onAdd }) => {
                             <input type="file" id="profilePhoto" onChange={handleFileChange} accept="image/*" hidden />
                             <label htmlFor="profilePhoto" className="file-upload-label">
                                 <Upload size={20} />
-                                <span>{profilePhoto ? profilePhoto.name : "Choose File"}</span>
+                                <span>{formData.profilePhoto ? formData.profilePhoto.name : "Choose File"}</span>
                             </label>
                         </div>
                     </div>
