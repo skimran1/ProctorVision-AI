@@ -20,7 +20,7 @@ const AddEmployeeForm = ({ onClose, onAdd }) => {
         employeeId: '',
         profilePhoto: null
     });
-    const [loading, setLoading] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
     const [message, setMessage] = useState({ type: '', text: '' });
     const [createdCreds, setCreatedCreds] = useState(null);
 
@@ -35,7 +35,7 @@ const AddEmployeeForm = ({ onClose, onAdd }) => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setLoading(true);
+        setIsLoading(true);
         setMessage({ type: '', text: '' });
         setCreatedCreds(null);
 
