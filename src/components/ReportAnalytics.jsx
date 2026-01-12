@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BarChart, Clock, CheckCircle, Search, Filter } from 'lucide-react';
+import { BarChart, Clock, CheckCircle, Search, Filter, MessageCircle, X, Send } from 'lucide-react';
 import { API_BASE_URL } from '../config';
 import './DashboardPage.css';
 
@@ -11,6 +11,11 @@ const ReportAnalytics = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [showCompleted, setShowCompleted] = useState(true);
     const [showPending, setShowPending] = useState(true);
+
+    // Message Modal State
+    const [showMessageModal, setShowMessageModal] = useState(false);
+    const [selectedStudent, setSelectedStudent] = useState(null);
+    const [messageText, setMessageText] = useState('');
 
     useEffect(() => {
         fetchAnalytics();
@@ -31,6 +36,8 @@ const ReportAnalytics = () => {
     if (isLoading) return <div style={{ color: '#fff', textAlign: 'center', padding: '2rem' }}>Loading Reports...</div>;
     if (!analytics) return <div style={{ color: '#ef4444', textAlign: 'center' }}>Failed to load reports.</div>;
 
+
+
     const { stats, recentTests } = analytics;
 
     // Filter Logic
@@ -46,6 +53,33 @@ const ReportAnalytics = () => {
         if (showPending && isPending) return matchesSearch;
         return false;
     });
+
+    const handleSendMessage = async () => {
+        if (!messageText.trim() || !selectedStudent) return;
+        try {
+            const recipientId = selectedStudent.employeeId; // Assuming test object has employeeId or we can fetch it? 
+            // The recentTests object might not have employeeId populated directly if not requested.
+            // Let's check backend: app.get("/api/reports/dashboard") does NOT populate explicit employeeId but test schema stores it.
+            // Wait, Test schema has employeeId field.
+
+            await fetch(`${API_BASE_URL}/api/notifications`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    recipientId: selectedStudent.employeeId, // Ensure backend provides this in reports
+                    message: messageText,
+                    type: 'info'
+                })
+            });
+            alert("Message sent successfully!");
+            setShowMessageModal(false);
+            setMessageText('');
+            setSelectedStudent(null);
+        } catch (error) {
+            console.error("Error sending message:", error);
+            alert("Failed to send message.");
+        }
+    };
 
     return (
         <div style={{ padding: '1rem' }}>
@@ -145,6 +179,7 @@ const ReportAnalytics = () => {
                             <th style={{ padding: '1rem' }}>Tab Switches</th>
                             <th style={{ padding: '1rem' }}>Status</th>
                             <th style={{ padding: '1rem' }}>Date</th>
+                            <th style={{ padding: '1rem' }}>Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -188,6 +223,14 @@ const ReportAnalytics = () => {
                                     <td style={{ padding: '1rem', fontSize: '0.9rem', color: '#94a3b8' }}>
                                         {new Date(test.assignedDate).toLocaleDateString()}
                                     </td>
+                                    <td style={{ padding: '1rem' }}>
+                                        <button
+                                            onClick={() => { setSelectedStudent(test); setShowMessageModal(true); }}
+                                            style={{ background: 'transparent', border: 'none', color: '#6366f1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                                        >
+                                            <MessageCircle size={18} /> Message
+                                        </button>
+                                    </td>
                                 </tr>
                             ))
                         ) : (
@@ -200,6 +243,39 @@ const ReportAnalytics = () => {
                     </tbody>
                 </table>
             </div>
+            {/* Message Modal */}
+            {showMessageModal && (
+                <div style={{
+                    position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+                    background: 'rgba(0,0,0,0.7)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000
+                }}>
+                    <div style={{
+                        background: '#1e293b', padding: '2rem', borderRadius: '12px', width: '90%', maxWidth: '500px',
+                        border: '1px solid rgba(255,255,255,0.1)', color: 'white'
+                    }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
+                            <h2 style={{ margin: 0 }}>Message to {selectedStudent?.employeeName}</h2>
+                            <button onClick={() => setShowMessageModal(false)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}><X size={24} /></button>
+                        </div>
+                        <textarea
+                            value={messageText}
+                            onChange={(e) => setMessageText(e.target.value)}
+                            placeholder="Type your feedback or message here..."
+                            rows={5}
+                            style={{
+                                width: '100%', padding: '1rem', borderRadius: '8px', background: 'rgba(0,0,0,0.2)',
+                                border: '1px solid rgba(255,255,255,0.1)', color: 'white', marginBottom: '1.5rem', resize: 'vertical'
+                            }}
+                        />
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
+                            <button onClick={() => setShowMessageModal(false)} style={{ padding: '0.75rem 1.5rem', borderRadius: '8px', background: 'transparent', border: '1px solid rgba(255,255,255,0.1)', color: '#cbd5e1', cursor: 'pointer' }}>Cancel</button>
+                            <button onClick={handleSendMessage} style={{ padding: '0.75rem 1.5rem', borderRadius: '8px', background: '#6366f1', border: 'none', color: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <Send size={18} /> Send
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

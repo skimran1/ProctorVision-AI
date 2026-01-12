@@ -11,6 +11,8 @@ const User = require("./models/User");
 const Admin = require("./models/Admin");
 const Employee = require("./models/Employee");
 const Test = require("./models/Test");
+const Group = require("./models/Group");
+const Notification = require('./models/Notification');
 const { generateTest } = require("./ai/geminiService");
 
 const createDefaultAdmin = require("./seedAdmin");
@@ -136,12 +138,47 @@ app.get("/api/employees", async (req, res) => {
 });
 
 // Assign Test
+// Assign Test (Single or Bulk)
 app.post("/api/tests", async (req, res) => {
     try {
-        const newTest = new Test(req.body);
-        await newTest.save();
-        res.status(201).json({ message: "Test assigned successfully" });
+        const { employees, ...testDetails } = req.body;
+
+        if (employees && Array.isArray(employees) && employees.length > 0) {
+            // Bulk Assignment
+            const tests = employees.map(emp => ({
+                ...testDetails,
+                employeeId: emp.employeeId,
+                employeeName: emp.fullName,
+                email: emp.email,
+                phone: emp.phone
+            }));
+            const createdTests = await Test.insertMany(tests);
+
+            // Create Notifications for Bulk
+            const notifications = employees.map(emp => ({
+                recipientId: emp.employeeId,
+                message: `New Test Assigned: ${testDetails.topic}`,
+                type: 'alert'
+            }));
+            await Notification.insertMany(notifications);
+
+            res.status(201).json({ message: `Successfully assigned test to ${employees.length} employees` });
+        } else {
+            // Single Assignment
+            const newTest = new Test(req.body);
+            await newTest.save();
+
+            // Create Notification
+            await new Notification({
+                recipientId: req.body.employeeId,
+                message: `New Test Assigned: ${req.body.topic}`,
+                type: 'alert'
+            }).save();
+
+            res.status(201).json({ message: "Test assigned successfully" });
+        }
     } catch (error) {
+        console.error("Assign Test Error:", error);
         res.status(500).json({ error: "Error assigning test" });
     }
 });
@@ -186,8 +223,8 @@ app.get("/api/reports/dashboard", async (req, res) => {
         completedTestsData.forEach(t => { totalObtained += t.obtainedMarks || 0; totalMax += t.totalMarks || 100; });
         const avgScore = totalMax > 0 ? Math.round((totalObtained / totalMax) * 100) : 0;
 
-        const recentTestsPromise = Test.find().sort({ assignedDate: -1 }).limit(50).select("employeeName topic obtainedMarks totalMarks status assignedDate proctoringLogs");
-        const pendingTestsDetailsPromise = Test.find({ status: "Pending" }).sort({ assignedDate: -1 }).select("employeeName topic obtainedMarks totalMarks status assignedDate proctoringLogs");
+        const recentTestsPromise = Test.find().sort({ assignedDate: -1 }).limit(50).select("employeeId employeeName topic obtainedMarks totalMarks status assignedDate proctoringLogs");
+        const pendingTestsDetailsPromise = Test.find({ status: "Pending" }).sort({ assignedDate: -1 }).select("employeeId employeeName topic obtainedMarks totalMarks status assignedDate proctoringLogs");
 
         const [recentTestsData, pendingTestsData] = await Promise.all([recentTestsPromise, pendingTestsDetailsPromise]);
         const testMap = new Map();
@@ -197,6 +234,75 @@ app.get("/api/reports/dashboard", async (req, res) => {
 
         res.json({ stats: { totalTests, completedTests, pendingTests, avgScore }, recentTests });
     } catch (error) { res.status(500).json({ error: "Error fetching analytics" }); }
+});
+
+// --- Group Management API ---
+
+// Create Group
+app.post("/api/groups", async (req, res) => {
+    try {
+        const { name, members } = req.body;
+        const newGroup = new Group({ name, members });
+        await newGroup.save();
+        res.status(201).json(newGroup);
+    } catch (error) {
+        console.error("Create Group Error:", error);
+        res.status(500).json({ error: "Error creating group" });
+    }
+});
+
+// Get All Groups
+app.get("/api/groups", async (req, res) => {
+    try {
+        const groups = await Group.find().populate('members');
+        res.json(groups);
+    } catch (error) {
+        res.status(500).json({ error: "Error fetching groups" });
+    }
+});
+
+// Delete Group
+app.delete("/api/groups/:id", async (req, res) => {
+    try {
+        await Group.findByIdAndDelete(req.params.id);
+        res.json({ message: "Group deleted successfully" });
+    } catch (error) {
+        res.status(500).json({ error: "Error deleting group" });
+    }
+});
+
+// --- Notification API ---
+
+// Create Notification (Manual Message)
+app.post("/api/notifications", async (req, res) => {
+    try {
+        const { recipientId, message, type } = req.body;
+        const notification = new Notification({ recipientId, message, type });
+        await notification.save();
+        res.status(201).json(notification);
+    } catch (error) {
+        res.status(500).json({ error: "Error sending notification" });
+    }
+});
+
+// Get Notifications for Employee
+app.get("/api/notifications/:employeeId", async (req, res) => {
+    try {
+        const notifications = await Notification.find({ recipientId: req.params.employeeId }).sort({ date: -1 });
+        res.json(notifications);
+    } catch (error) {
+        res.status(500).json({ error: "Error fetching notifications" });
+    }
+});
+
+// Mark Notification as Read
+app.put("/api/notifications/:id/read", async (req, res) => {
+    try {
+        await Notification.findByIdAndUpdate(req.params.id, { isRead: true });
+        res.json({ message: "Marked as read" });
+    } catch (error) {
+        res.status(500).json({ error: "Error updating notification" });
+    }
 });
 
 // Serve static files

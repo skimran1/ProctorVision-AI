@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
 import './DashboardPage.css';
-import { Users, FileText, Settings, LogOut, UserPlus } from 'lucide-react';
+import { Users, FileText, Settings, LogOut, UserPlus, Menu } from 'lucide-react';
 import AddEmployeeForm from './AddEmployeeForm';
 import EmployeeList from './EmployeeList';
 import ReportAnalytics from './ReportAnalytics';
 
 const HRDashboard = () => {
     const [activeTab, setActiveTab] = useState('employees');
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
     return (
         <div className="dashboard-container">
-            <aside className="sidebar">
+            <div className={`mobile-overlay ${isMobileMenuOpen ? 'open' : ''}`} onClick={() => setIsMobileMenuOpen(false)} />
+            <aside className={`sidebar ${isMobileMenuOpen ? 'open' : ''}`}>
                 <div className="logo"><h2>HR Portal</h2></div>
                 <nav className="nav-links">
                     <a href="#" className={`nav-item ${activeTab === 'employees' ? 'active' : ''}`} onClick={() => setActiveTab('employees')}>
@@ -32,6 +34,12 @@ const HRDashboard = () => {
             </aside>
             <main className="main-content">
                 <div className="content-area">
+                    <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1rem' }} className="mobile-header">
+                        <button className="mobile-menu-btn" onClick={() => setIsMobileMenuOpen(true)}>
+                            <Menu size={24} />
+                        </button>
+                    </div>
+
                     {activeTab === 'employees' && (
                         <AddEmployeeForm />
                     )}

@@ -3,7 +3,11 @@ import { Save, X, CheckCircle, AlertCircle } from 'lucide-react';
 import './DashboardPage.css';
 import { API_BASE_URL } from '../config';
 
-const AssignTestForm = ({ employee, onClose }) => {
+const AssignTestForm = ({ employee, employees, onClose }) => {
+    // Determine if bulk or single
+    const targetEmployees = employees || [employee];
+    const isBulk = targetEmployees.length > 1;
+
     const [formData, setFormData] = useState({
         topic: '',
         level: '',
@@ -26,7 +30,15 @@ const AssignTestForm = ({ employee, onClose }) => {
         setIsLoading(true);
         setMessage({ type: '', text: '' });
 
-        const payload = {
+        const payload = isBulk ? {
+            employees: targetEmployees.map(emp => ({
+                employeeId: emp.employeeId,
+                fullName: emp.fullName, // Make sure to use fullName as expected by backend or fix backend to use name from emp object
+                email: emp.email,
+                phone: emp.phone
+            })),
+            ...formData
+        } : {
             employeeId: employee.employeeId,
             employeeName: employee.fullName,
             email: employee.email,
@@ -47,7 +59,7 @@ const AssignTestForm = ({ employee, onClose }) => {
                 throw new Error(result.error || 'Failed to assign test');
             }
 
-            setMessage({ type: 'success', text: 'Test assigned successfully!' });
+            setMessage({ type: 'success', text: isBulk ? `Test assigned to ${targetEmployees.length} employees!` : 'Test assigned successfully!' });
             setTimeout(() => {
                 onClose();
             }, 2000);
@@ -62,8 +74,8 @@ const AssignTestForm = ({ employee, onClose }) => {
     return (
         <div className="assign-test-form">
             <div className="form-header">
-                <h2>Assign Test</h2>
-                <p>Assign a new test to {employee.fullName}</p>
+                <h2>{isBulk ? 'Bulk Assignment' : 'Assign Test'}</h2>
+                <p>{isBulk ? `Assigning new test to ${targetEmployees.length} selected candidates.` : `Assign a new test to ${employee.fullName}`}</p>
             </div>
 
             {message.text && (
@@ -84,29 +96,31 @@ const AssignTestForm = ({ employee, onClose }) => {
             )}
 
             <form onSubmit={handleSubmit}>
-                <div className="form-section">
-                    <h3>Employee Details (Read-Only)</h3>
-                    <div className="form-row">
-                        <div className="form-group">
-                            <label>Name</label>
-                            <input type="text" value={employee.fullName} readOnly className="readonly-input" />
+                {!isBulk && (
+                    <div className="form-section">
+                        <h3>Employee Details (Read-Only)</h3>
+                        <div className="form-row">
+                            <div className="form-group">
+                                <label>Name</label>
+                                <input type="text" value={employee.fullName} readOnly className="readonly-input" />
+                            </div>
+                            <div className="form-group">
+                                <label>Employee ID</label>
+                                <input type="text" value={employee.employeeId} readOnly className="readonly-input" />
+                            </div>
                         </div>
-                        <div className="form-group">
-                            <label>Employee ID</label>
-                            <input type="text" value={employee.employeeId} readOnly className="readonly-input" />
+                        <div className="form-row">
+                            <div className="form-group">
+                                <label>Email</label>
+                                <input type="text" value={employee.email} readOnly className="readonly-input" />
+                            </div>
+                            <div className="form-group">
+                                <label>Phone</label>
+                                <input type="text" value={employee.phone} readOnly className="readonly-input" />
+                            </div>
                         </div>
                     </div>
-                    <div className="form-row">
-                        <div className="form-group">
-                            <label>Email</label>
-                            <input type="text" value={employee.email} readOnly className="readonly-input" />
-                        </div>
-                        <div className="form-group">
-                            <label>Phone</label>
-                            <input type="text" value={employee.phone} readOnly className="readonly-input" />
-                        </div>
-                    </div>
-                </div>
+                )}
 
                 <div className="form-section">
                     <h3>Test Details</h3>
