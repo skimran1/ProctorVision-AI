@@ -710,12 +710,17 @@ const indexPath = path.join(distPath, "index.html");
 app.use(express.static(distPath));
 
 // SPA fallback: for any non-API GET request, serve index.html so client-side routes (e.g. /set-password) work
-app.get("*", (req, res, next) => {
-    if (req.method !== "GET" || req.path.startsWith("/api")) return next();
+// Use app.use here instead of app.get(\"*\") because Express 5's path-to-regexp does not accept \"*\" as a path.
+app.use((req, res, next) => {
+    if (req.method !== "GET") return next();
+    if (req.path.startsWith("/api")) return next();
+    if (req.path.startsWith("/uploads")) return next();
+
     if (!fs.existsSync(indexPath)) {
         console.warn("Frontend not built: dist/index.html missing. Run npm run build.");
         return res.status(503).send("Frontend not built. Run npm run build.");
     }
+
     res.sendFile(path.resolve(indexPath));
 });
 
