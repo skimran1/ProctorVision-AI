@@ -7,6 +7,8 @@ import './LoginPage.css';
 const AdminLoginPage = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [twoFactorToken, setTwoFactorToken] = useState('');
+    const [requires2FA, setRequires2FA] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
     const navigate = useNavigate();
@@ -20,12 +22,17 @@ const AdminLoginPage = () => {
             const response = await fetch(`${API_BASE_URL}/api/admin/login`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, password }),
+                body: JSON.stringify({ email, password, twoFactorToken: requires2FA ? twoFactorToken : undefined }),
             });
 
             const data = await response.json();
 
             if (!response.ok) {
+                if (data.requires2FA) {
+                    setRequires2FA(true);
+                    setError('');
+                    return;
+                }
                 throw new Error(data.error || 'Something went wrong');
             }
 
@@ -85,8 +92,29 @@ const AdminLoginPage = () => {
                         </div>
                     </div>
 
+                    {requires2FA && (
+                        <div className="input-group">
+                            <div className="input-wrapper">
+                                <Shield className="input-icon" size={20} />
+                                <input
+                                    type="text"
+                                    placeholder="Enter 6-digit 2FA code"
+                                    className="login-input"
+                                    value={twoFactorToken}
+                                    onChange={(e) => setTwoFactorToken(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                    maxLength={6}
+                                    required
+                                    style={{ textAlign: 'center', letterSpacing: '0.5rem', fontSize: '1.2rem' }}
+                                />
+                            </div>
+                            <p style={{ color: '#94a3b8', fontSize: '0.85rem', marginTop: '0.5rem', textAlign: 'center' }}>
+                                Enter the code from your authenticator app
+                            </p>
+                        </div>
+                    )}
+
                     <button type="submit" className="login-button" disabled={isLoading} style={{ background: 'linear-gradient(135deg, #ec4899, #be185d)' }}>
-                        {isLoading ? 'Authenticating...' : 'Admin Login'}
+                        {isLoading ? 'Authenticating...' : requires2FA ? 'Verify & Login' : 'Admin Login'}
                         {!isLoading && <ArrowRight size={20} />}
                     </button>
                 </form>

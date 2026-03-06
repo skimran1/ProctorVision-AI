@@ -4,6 +4,8 @@ import { Users, FileText, Settings, LogOut, UserPlus, Menu } from 'lucide-react'
 import AddEmployeeForm from './AddEmployeeForm';
 import EmployeeList from './EmployeeList';
 import ReportAnalytics from './ReportAnalytics';
+import AdvancedAnalytics from './AdvancedAnalytics';
+import QuestionBankManager from './QuestionBankManager';
 
 const HRDashboard = () => {
     const [activeTab, setActiveTab] = useState('employees');
@@ -23,6 +25,12 @@ const HRDashboard = () => {
                     </a>
                     <a href="#" className={`nav-item ${activeTab === 'reports' ? 'active' : ''}`} onClick={() => setActiveTab('reports')}>
                         <FileText size={20} /><span>Reports</span>
+                    </a>
+                    <a href="#" className={`nav-item ${activeTab === 'analytics' ? 'active' : ''}`} onClick={() => setActiveTab('analytics')}>
+                        <FileText size={20} /><span>Advanced Analytics</span>
+                    </a>
+                    <a href="#" className={`nav-item ${activeTab === 'question-bank' ? 'active' : ''}`} onClick={() => setActiveTab('question-bank')}>
+                        <FileText size={20} /><span>Question Banks</span>
                     </a>
                     <a href="#" className={`nav-item ${activeTab === 'settings' ? 'active' : ''}`} onClick={() => setActiveTab('settings')}>
                         <Settings size={20} /><span>Settings</span>
@@ -48,6 +56,12 @@ const HRDashboard = () => {
                     )}
                     {activeTab === 'reports' && (
                         <ReportAnalytics />
+                    )}
+                    {activeTab === 'analytics' && (
+                        <AdvancedAnalytics />
+                    )}
+                    {activeTab === 'question-bank' && (
+                        <QuestionBankManager />
                     )}
                     {activeTab === 'settings' && (
                         <div>

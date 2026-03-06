@@ -29,6 +29,17 @@ const TestTakingPage = () => {
     const audioContextRef = useRef(null);
     const analyserRef = useRef(null);
     const dataArrayRef = useRef(null);
+    
+    // Video Recording States
+    const mediaRecorderRef = useRef(null);
+    const recordedChunksRef = useRef([]);
+    const [isRecording, setIsRecording] = useState(false);
+    
+    // Screen Recording States
+    const screenRecorderRef = useRef(null);
+    const screenChunksRef = useRef([]);
+    const [isScreenRecording, setIsScreenRecording] = useState(false);
+    const screenStreamRef = useRef(null);
 
     // 1. Generate Test on Mount
     useEffect(() => {
@@ -118,6 +129,9 @@ const TestTakingPage = () => {
 
             checkAudioLevel();
 
+            // Start Video Recording
+            startVideoRecording(mediaStream);
+
             // Start sending frames to Python backend
             const intervalId = setInterval(captureAndSendFrame, 2000);
             return () => clearInterval(intervalId);
@@ -125,6 +139,114 @@ const TestTakingPage = () => {
         } catch (error) {
             console.error("Proctoring Error:", error);
             alert("Camera and Microphone access is required for this test.");
+        }
+    };
+
+    // Video Recording Functions
+    const startVideoRecording = async (mediaStream) => {
+        try {
+            // Start webcam recording
+            const options = { mimeType: 'video/webm;codecs=vp9' };
+            if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                options.mimeType = 'video/webm;codecs=vp8';
+                if (!MediaRecorder.isTypeSupported(options.mimeType)) {
+                    options.mimeType = 'video/webm';
+                }
+            }
+
+            const mediaRecorder = new MediaRecorder(mediaStream, options);
+            recordedChunksRef.current = [];
+
+            mediaRecorder.ondataavailable = (event) => {
+                if (event.data && event.data.size > 0) {
+                    recordedChunksRef.current.push(event.data);
+                }
+            };
+
+            mediaRecorder.onstop = async () => {
+                const blob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
+                await uploadVideoRecording(blob, 'webcam');
+            };
+
+            mediaRecorderRef.current = mediaRecorder;
+            mediaRecorder.start(1000); // Collect data every second
+            setIsRecording(true);
+
+            // Start screen recording
+            try {
+                const screenStream = await navigator.mediaDevices.getDisplayMedia({
+                    video: { mediaSource: 'screen' },
+                    audio: true
+                });
+                screenStreamRef.current = screenStream;
+
+                const screenRecorder = new MediaRecorder(screenStream, options);
+                screenChunksRef.current = [];
+
+                screenRecorder.ondataavailable = (event) => {
+                    if (event.data && event.data.size > 0) {
+                        screenChunksRef.current.push(event.data);
+                    }
+                };
+
+                screenRecorder.onstop = async () => {
+                    const blob = new Blob(screenChunksRef.current, { type: 'video/webm' });
+                    await uploadVideoRecording(blob, 'screen');
+                };
+
+                screenRecorderRef.current = screenRecorder;
+                screenRecorder.start(1000);
+                setIsScreenRecording(true);
+
+                // Handle screen share stop
+                screenStream.getVideoTracks()[0].addEventListener('ended', () => {
+                    stopScreenRecording();
+                    logProctoringEvent('SECURITY_VIOLATION', 'Screen sharing stopped - possible external device detected');
+                });
+            } catch (screenError) {
+                console.warn("Screen recording not available:", screenError);
+                // Screen recording is optional, continue without it
+            }
+        } catch (error) {
+            console.error("Video recording error:", error);
+        }
+    };
+
+    const stopScreenRecording = () => {
+        if (screenRecorderRef.current && screenRecorderRef.current.state !== 'inactive') {
+            screenRecorderRef.current.stop();
+            setIsScreenRecording(false);
+        }
+        if (screenStreamRef.current) {
+            screenStreamRef.current.getTracks().forEach(track => track.stop());
+        }
+    };
+
+    const stopVideoRecording = () => {
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+            mediaRecorderRef.current.stop();
+            setIsRecording(false);
+        }
+        stopScreenRecording();
+    };
+
+    const uploadVideoRecording = async (blob, type = 'webcam') => {
+        try {
+            const formData = new FormData();
+            formData.append('video', blob, `test_${testId}_${type}_${Date.now()}.webm`);
+            formData.append('testId', testId);
+            formData.append('videoType', type);
+
+            const response = await fetch(`${API_BASE_URL}/api/tests/upload-video`, {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!response.ok) {
+                console.error("Failed to upload video");
+            }
+        } catch (error) {
+            console.error("Video upload error:", error);
         }
     };
 
@@ -150,7 +272,7 @@ const TestTakingPage = () => {
             const response = await fetch(`${PYTHON_API_BASE_URL}/process_frame`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ image: imageData })
+                body: JSON.stringify({ image: imageData, testId: testId })
             });
 
             if (!response.ok) {
@@ -164,6 +286,8 @@ const TestTakingPage = () => {
                 logProctoringEvent('FACE_ISSUE', 'Face not visible in camera feed.');
             } else if (data.status === 'MULTIPLE_FACES') {
                 logProctoringEvent('FACE_ISSUE', 'Multiple faces detected.');
+            } else if (data.status === 'FACE_MISMATCH') {
+                logProctoringEvent('FACE_ISSUE', 'Face does not match registered face - possible impersonation.');
             }
 
         } catch (error) {
@@ -201,6 +325,81 @@ const TestTakingPage = () => {
         return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
     }, []);
 
+    // 5. Browser Lockdown Mode - Prevent cheating
+    useEffect(() => {
+        if (viewState !== 'TAKING') return;
+
+        // Disable right-click
+        const handleContextMenu = (e) => {
+            e.preventDefault();
+            logProctoringEvent('SECURITY_VIOLATION', 'Right-click attempted');
+            return false;
+        };
+
+        // Disable keyboard shortcuts
+        const handleKeyDown = (e) => {
+            // Block F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+U, Ctrl+S, Ctrl+P
+            if (e.key === 'F12' || 
+                (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J')) ||
+                (e.ctrlKey && (e.key === 'u' || e.key === 'U' || e.key === 's' || e.key === 'S' || e.key === 'p' || e.key === 'P'))) {
+                e.preventDefault();
+                logProctoringEvent('SECURITY_VIOLATION', `Blocked keyboard shortcut: ${e.key}`);
+                return false;
+            }
+            
+            // Block Ctrl+C, Ctrl+V, Ctrl+X, Ctrl+A
+            if (e.ctrlKey && (e.key === 'c' || e.key === 'C' || e.key === 'v' || e.key === 'V' || 
+                              e.key === 'x' || e.key === 'X' || e.key === 'a' || e.key === 'A')) {
+                e.preventDefault();
+                logProctoringEvent('SECURITY_VIOLATION', `Blocked copy/paste: ${e.key}`);
+                return false;
+            }
+        };
+
+        // Disable text selection
+        const handleSelectStart = (e) => {
+            e.preventDefault();
+            return false;
+        };
+
+        // Disable drag and drop
+        const handleDragStart = (e) => {
+            e.preventDefault();
+            return false;
+        };
+
+        // Monitor dev tools opening
+        let devToolsOpen = false;
+        const checkDevTools = () => {
+            const widthThreshold = window.outerWidth - window.innerWidth > 160;
+            const heightThreshold = window.outerHeight - window.innerHeight > 160;
+            if (widthThreshold || heightThreshold) {
+                if (!devToolsOpen) {
+                    devToolsOpen = true;
+                    logProctoringEvent('SECURITY_VIOLATION', 'Developer tools detected');
+                    alert("Warning: Developer tools are not allowed during the test!");
+                }
+            } else {
+                devToolsOpen = false;
+            }
+        };
+
+        const devToolsInterval = setInterval(checkDevTools, 500);
+
+        document.addEventListener('contextmenu', handleContextMenu);
+        document.addEventListener('keydown', handleKeyDown);
+        document.addEventListener('selectstart', handleSelectStart);
+        document.addEventListener('dragstart', handleDragStart);
+
+        return () => {
+            clearInterval(devToolsInterval);
+            document.removeEventListener('contextmenu', handleContextMenu);
+            document.removeEventListener('keydown', handleKeyDown);
+            document.removeEventListener('selectstart', handleSelectStart);
+            document.removeEventListener('dragstart', handleDragStart);
+        };
+    }, [viewState]);
+
     const logProctoringEvent = (type, message) => {
         // Debounce logs to avoid spamming
         setProctoringLogs(prev => {
@@ -213,6 +412,7 @@ const TestTakingPage = () => {
     };
 
     const stopProctoring = () => {
+        stopVideoRecording();
         if (stream) {
             stream.getTracks().forEach(track => track.stop());
         }
@@ -223,9 +423,37 @@ const TestTakingPage = () => {
 
     const startTest = async () => {
         await startProctoring();
+        
+        // Register reference face
+        if (videoRef.current && stream) {
+            await registerReferenceFace();
+        }
+        
         const duration = location.state?.testDetails?.timeDuration || 45;
         setTimeLeft(duration * 60);
         setViewState('TAKING');
+    };
+
+    const registerReferenceFace = async () => {
+        if (!videoRef.current) return;
+        
+        const canvas = document.createElement('canvas');
+        canvas.width = videoRef.current.videoWidth;
+        canvas.height = videoRef.current.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+        
+        const imageData = canvas.toDataURL('image/jpeg', 0.8);
+        
+        try {
+            await fetch(`${PYTHON_API_BASE_URL}/register_face`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ image: imageData, testId: testId })
+            });
+        } catch (error) {
+            console.error("Face registration error:", error);
+        }
     };
 
     const handleAnswerSelect = (questionId, option) => {
@@ -235,6 +463,9 @@ const TestTakingPage = () => {
     const handleSubmit = async () => {
         setIsSubmitting(true);
         stopProctoring();
+
+        // Wait a bit for video recording to finish
+        await new Promise(resolve => setTimeout(resolve, 1000));
 
         // Calculate Score
         let score = 0;
@@ -543,6 +774,8 @@ const TestTakingPage = () => {
                         <h3 style={{ color: '#f8fafc', fontSize: '1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                             <div className="live-indicator" style={{ width: '8px', height: '8px', background: '#ef4444', borderRadius: '50%', boxShadow: '0 0 10px #ef4444' }}></div>
                             Proctoring Active
+                            {isRecording && <span style={{ fontSize: '0.75rem', color: '#ef4444', marginLeft: '0.5rem' }}>● Recording</span>}
+                            {isScreenRecording && <span style={{ fontSize: '0.75rem', color: '#10b981', marginLeft: '0.5rem' }}>● Screen</span>}
                         </h3>
 
                         {/* Video Feed */}

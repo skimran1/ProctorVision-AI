@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { BarChart, Clock, CheckCircle, Search, Filter, MessageCircle, X, Send } from 'lucide-react';
+import { BarChart, Clock, CheckCircle, Search, Filter, MessageCircle, X, Send, Eye, Download } from 'lucide-react';
 import { API_BASE_URL } from '../config';
+import ProctoringReport from './ProctoringReport';
+import jsPDF from 'jspdf';
+import * as XLSX from 'xlsx';
 import './DashboardPage.css';
 
 const ReportAnalytics = () => {
@@ -16,6 +19,70 @@ const ReportAnalytics = () => {
     const [showMessageModal, setShowMessageModal] = useState(false);
     const [selectedStudent, setSelectedStudent] = useState(null);
     const [messageText, setMessageText] = useState('');
+    
+    // Proctoring Report State
+    const [showProctoringReport, setShowProctoringReport] = useState(false);
+    const [selectedTestId, setSelectedTestId] = useState(null);
+
+    // Export functions
+    const exportToPDF = () => {
+        const doc = new jsPDF();
+        doc.setFontSize(18);
+        doc.text('Test Analytics Report', 14, 22);
+        doc.setFontSize(12);
+        doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 30);
+        
+        let y = 40;
+        doc.setFontSize(14);
+        doc.text('Summary Statistics', 14, y);
+        y += 10;
+        doc.setFontSize(10);
+        doc.text(`Total Tests: ${stats?.totalTests || 0}`, 14, y);
+        y += 7;
+        doc.text(`Completed: ${stats?.completedTests || 0}`, 14, y);
+        y += 7;
+        doc.text(`Pending: ${stats?.pendingTests || 0}`, 14, y);
+        y += 7;
+        doc.text(`Average Score: ${stats?.avgScore || 0}%`, 14, y);
+        y += 15;
+
+        doc.setFontSize(14);
+        doc.text('Recent Tests', 14, y);
+        y += 10;
+        doc.setFontSize(10);
+        
+        recentTests.slice(0, 20).forEach((test, idx) => {
+            if (y > 270) {
+                doc.addPage();
+                y = 20;
+            }
+            doc.text(`${idx + 1}. ${test.employeeName} - ${test.topic}`, 14, y);
+            y += 7;
+            doc.text(`   Score: ${test.obtainedMarks}/${test.totalMarks} | Status: ${test.status}`, 20, y);
+            y += 7;
+        });
+
+        doc.save(`test-report-${Date.now()}.pdf`);
+    };
+
+    const exportToExcel = () => {
+        const worksheetData = recentTests.map(test => ({
+            'Employee Name': test.employeeName,
+            'Email': test.email,
+            'Topic': test.topic,
+            'Level': test.level,
+            'Score': `${test.obtainedMarks}/${test.totalMarks}`,
+            'Percentage': test.totalMarks > 0 ? Math.round((test.obtainedMarks / test.totalMarks) * 100) : 0,
+            'Status': test.status,
+            'Assigned Date': new Date(test.assignedDate).toLocaleString(),
+            'Violations': test.proctoringLogs?.length || 0
+        }));
+
+        const worksheet = XLSX.utils.json_to_sheet(worksheetData);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Test Results');
+        XLSX.writeFile(workbook, `test-report-${Date.now()}.xlsx`);
+    };
 
     useEffect(() => {
         fetchAnalytics();
@@ -224,12 +291,21 @@ const ReportAnalytics = () => {
                                         {new Date(test.assignedDate).toLocaleDateString()}
                                     </td>
                                     <td style={{ padding: '1rem' }}>
-                                        <button
-                                            onClick={() => { setSelectedStudent(test); setShowMessageModal(true); }}
-                                            style={{ background: 'transparent', border: 'none', color: '#6366f1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
-                                        >
-                                            <MessageCircle size={18} /> Message
-                                        </button>
+                                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                            <button
+                                                onClick={() => { setSelectedTestId(test._id); setShowProctoringReport(true); }}
+                                                style={{ background: 'transparent', border: 'none', color: '#f59e0b', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                                                title="View Proctoring Report"
+                                            >
+                                                <Eye size={18} /> Report
+                                            </button>
+                                            <button
+                                                onClick={() => { setSelectedStudent(test); setShowMessageModal(true); }}
+                                                style={{ background: 'transparent', border: 'none', color: '#6366f1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                                            >
+                                                <MessageCircle size={18} /> Message
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                             ))
@@ -275,6 +351,17 @@ const ReportAnalytics = () => {
                         </div>
                     </div>
                 </div>
+            )}
+
+            {/* Proctoring Report Modal */}
+            {showProctoringReport && selectedTestId && (
+                <ProctoringReport
+                    testId={selectedTestId}
+                    onClose={() => {
+                        setShowProctoringReport(false);
+                        setSelectedTestId(null);
+                    }}
+                />
             )}
         </div>
     );
