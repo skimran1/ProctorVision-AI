@@ -429,7 +429,16 @@ app.post("/api/tests/upload-video", upload.single("video"), async (req, res) => 
 // Submit Test
 app.post("/api/tests/submit", async (req, res) => {
     try {
-        const updatedTest = await Test.findByIdAndUpdate(req.body.testId, { status: 'Completed', obtainedMarks: req.body.obtainedMarks, proctoringLogs: req.body.proctoringLogs || [] }, { new: true });
+        const updatedTest = await Test.findByIdAndUpdate(
+            req.body.testId,
+            {
+                status: 'Completed',
+                obtainedMarks: req.body.obtainedMarks,
+                proctoringLogs: req.body.proctoringLogs || [],
+                completedDate: new Date()
+            },
+            { new: true }
+        );
         if (!updatedTest) return res.status(404).json({ error: "Test not found" });
         
         // Send completion email

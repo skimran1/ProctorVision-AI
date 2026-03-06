@@ -23,13 +23,52 @@ const EmployeeDashboard = () => {
 
     // Stats Calculation
     const totalTests = tests.length;
-    const completedCount = tests.filter(t => t.status === 'Completed').length;
-    const pendingCount = tests.filter(t => t.status === 'Pending').length;
+    const completedTests = tests.filter(t => t.status === 'Completed');
+    const pendingTests = tests.filter(t => t.status === 'Pending');
+    const completedCount = completedTests.length;
+    const pendingCount = pendingTests.length;
     const completionRate = totalTests > 0 ? Math.round((completedCount / totalTests) * 100) : 0;
 
-    const totalObtained = tests.reduce((sum, test) => sum + (test.status === 'Completed' ? (test.obtainedMarks || 0) : 0), 0);
-    const totalMax = tests.reduce((sum, test) => sum + (test.status === 'Completed' ? (test.totalMarks || 100) : 0), 0);
+    const totalObtained = completedTests.reduce((sum, test) => sum + (test.obtainedMarks || 0), 0);
+    const totalMax = completedTests.reduce((sum, test) => sum + (test.totalMarks || 100), 0);
     const avgScore = totalMax > 0 ? Math.round((totalObtained / totalMax) * 100) : 0;
+
+    // Simple performance insights (real-world style)
+    const topicStats = completedTests.reduce((acc, test) => {
+        const key = test.topic || 'Other';
+        const obtained = test.obtainedMarks || 0;
+        const total = test.totalMarks || 100;
+        if (!acc[key]) {
+            acc[key] = { obtained: 0, total: 0, count: 0 };
+        }
+        acc[key].obtained += obtained;
+        acc[key].total += total;
+        acc[key].count += 1;
+        return acc;
+    }, {});
+
+    const topicEntries = Object.entries(topicStats).map(([topic, s]) => ({
+        topic,
+        percentage: s.total > 0 ? Math.round((s.obtained / s.total) * 100) : 0,
+        attempts: s.count
+    }));
+
+    const bestTopic = topicEntries.length
+        ? topicEntries.reduce((best, current) =>
+            current.percentage > best.percentage ? current : best
+        )
+        : null;
+
+    const weakestTopic = topicEntries.length
+        ? topicEntries.reduce((worst, current) =>
+            current.percentage < worst.percentage ? current : worst
+        )
+        : null;
+
+    const totalProctorAlerts = completedTests.reduce(
+        (sum, test) => sum + (Array.isArray(test.proctoringLogs) ? test.proctoringLogs.length : 0),
+        0
+    );
 
     useEffect(() => {
         if (user && user.email) {
@@ -89,9 +128,6 @@ const EmployeeDashboard = () => {
             setNotifications(prev => prev.map(n => n._id === id ? { ...n, isRead: true } : n));
         } catch (error) { console.error("Error marking read:", error); }
     };
-
-    const pendingTests = tests.filter(test => test.status === 'Pending');
-    const completedTests = tests.filter(test => test.status === 'Completed');
 
     const handleStartTest = (testId) => {
         const test = tests.find(t => t._id === testId);
@@ -302,7 +338,7 @@ const EmployeeDashboard = () => {
                                         <div style={{ display: 'flex', gap: '1rem', color: '#94a3b8', fontSize: '0.9rem', marginTop: '1rem' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                                                 <Clock size={16} />
-                                                <span>45 Mins</span>
+                                                <span>{test.timeDuration || 45} Mins</span>
                                             </div>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                                                 <AlertCircle size={16} />
@@ -316,27 +352,41 @@ const EmployeeDashboard = () => {
                             )
                         ) : (
                             completedTests.length > 0 ? (
-                                completedTests.map(test => (
-                                    <div key={test._id} className="test-card" style={{
+                                completedTests.map(test => {
+                                const percentage = test.totalMarks ? Math.round(((test.obtainedMarks || 0) / test.totalMarks) * 100) : 0;
+                                const passed = (test.obtainedMarks || 0) >= (test.passingMarks || 0);
+                                return (
+                                <div key={test._id} className="test-card" onClick={() => setSelectedTest(test)} style={{
                                         background: 'rgba(30, 41, 59, 0.5)',
                                         border: '1px solid rgba(255, 255, 255, 0.1)',
                                         borderRadius: '16px',
                                         padding: '1.5rem',
-                                        opacity: '0.8'
+                                        opacity: '0.9',
+                                        cursor: 'pointer'
                                     }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '1rem' }}>
                                             <span style={{
-                                                background: 'rgba(16, 185, 129, 0.1)',
-                                                color: '#10b981',
+                                                background: passed ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
+                                                color: passed ? '#10b981' : '#ef4444',
                                                 padding: '0.25rem 0.75rem',
                                                 borderRadius: '20px',
                                                 fontSize: '0.8rem'
-                                            }}>Completed</span>
+                                            }}>{passed ? 'Passed' : 'Failed'}</span>
                                         </div>
                                         <h3 style={{ color: '#f8fafc', margin: '0 0 0.5rem 0' }}>{test.topic}</h3>
-                                        <p style={{ color: '#94a3b8', fontSize: '0.9rem' }}>Completed on: {new Date().toLocaleDateString()}</p>
+                                        <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginBottom: '0.25rem' }}>
+                                            Score: {test.obtainedMarks ?? '-'} / {test.totalMarks ?? '-'} ({isNaN(percentage) ? '-' : `${percentage}%`})
+                                        </p>
+                                        <p style={{ color: '#64748b', fontSize: '0.8rem' }}>
+                                            Completed on:{' '}
+                                            {test.completedDate
+                                                ? new Date(test.completedDate).toLocaleString()
+                                                : test.assignedDate
+                                                    ? new Date(test.assignedDate).toLocaleString()
+                                                    : '-'}
+                                        </p>
                                     </div>
-                                ))
+                                )})
                             ) : (
                                 <p style={{ color: '#94a3b8' }}>No completed tests found.</p>
                             )
@@ -373,7 +423,7 @@ const EmployeeDashboard = () => {
                                 <div className="detail-grid">
                                     <div className="detail-item">
                                         <Clock size={18} />
-                                        <span>Duration: 45 Mins</span>
+                                        <span>Duration: {selectedTest.timeDuration || 45} Mins</span>
                                     </div>
                                     <div className="detail-item">
                                         <AlertCircle size={18} />
@@ -385,17 +435,74 @@ const EmployeeDashboard = () => {
                                     </div>
                                     <div className="detail-item">
                                         <Calendar size={18} />
-                                        <span>Assigned: {new Date(selectedTest.assignedDate).toLocaleDateString()}</span>
+                                        <span>
+                                            Assigned: {selectedTest.assignedDate ? new Date(selectedTest.assignedDate).toLocaleString() : '-'}
+                                        </span>
                                     </div>
+                                    {selectedTest.status === 'Completed' && (
+                                        <>
+                                            <div className="detail-item">
+                                                <Award size={18} />
+                                                <span>
+                                                    Score:{' '}
+                                                    {selectedTest.obtainedMarks ?? '-'} / {selectedTest.totalMarks ?? '-'} (
+                                                    {selectedTest.totalMarks
+                                                        ? `${Math.round(((selectedTest.obtainedMarks || 0) / selectedTest.totalMarks) * 100)}%`
+                                                        : '-'}
+                                                    )
+                                                </span>
+                                            </div>
+                                            <div className="detail-item">
+                                                <CheckCircle size={18} />
+                                                <span>
+                                                    Result:{' '}
+                                                    {(selectedTest.obtainedMarks || 0) >= (selectedTest.passingMarks || 0)
+                                                        ? 'Passed'
+                                                        : 'Failed'}
+                                                </span>
+                                            </div>
+                                            <div className="detail-item">
+                                                <Calendar size={18} />
+                                                <span>
+                                                    Completed:{' '}
+                                                    {selectedTest.completedDate
+                                                        ? new Date(selectedTest.completedDate).toLocaleString()
+                                                        : '-'}
+                                                </span>
+                                            </div>
+                                        </>
+                                    )}
                                 </div>
                             </div>
 
-                            <div className="modal-actions">
-                                <button className="action-btn test-btn" onClick={() => handleStartTest(selectedTest._id)} style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem' }}>
-                                    <Play size={20} />
-                                    Start Test Now
-                                </button>
-                            </div>
+                            {selectedTest.status === 'Completed' && Array.isArray(selectedTest.proctoringLogs) && selectedTest.proctoringLogs.length > 0 && (
+                                <div className="detail-section" style={{ marginTop: '1.5rem' }}>
+                                    <h3 style={{ color: '#f8fafc', marginBottom: '0.75rem', fontSize: '1rem' }}>Proctoring Alerts</h3>
+                                    <div style={{ maxHeight: '200px', overflowY: 'auto', borderRadius: '8px', background: 'rgba(15,23,42,0.6)', padding: '0.75rem' }}>
+                                        {selectedTest.proctoringLogs.map((log, idx) => (
+                                            <div key={idx} style={{ padding: '0.5rem 0', borderBottom: '1px solid rgba(148,163,184,0.2)' }}>
+                                                <p style={{ margin: 0, color: '#e2e8f0', fontSize: '0.85rem' }}>{log.message}</p>
+                                                <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                                                    {log.logType} • {log.timestamp ? new Date(log.timestamp).toLocaleTimeString() : ''}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {selectedTest.status === 'Pending' && (
+                                <div className="modal-actions">
+                                    <button
+                                        className="action-btn test-btn"
+                                        onClick={() => handleStartTest(selectedTest._id)}
+                                        style={{ width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem' }}
+                                    >
+                                        <Play size={20} />
+                                        Start Test Now
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     </div>
                 )

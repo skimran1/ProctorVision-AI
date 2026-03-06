@@ -20,6 +20,7 @@ const TestSchema = new mongoose.Schema({
     }],
     status: { type: String, default: 'Pending' },
     assignedDate: { type: Date, default: Date.now },
+    completedDate: { type: Date }, // when test was submitted
     videoRecordingPath: { type: String }, // Path to recorded video file
     screenRecordingPath: { type: String }, // Path to screen recording
     scheduledDate: { type: Date }, // For scheduled tests
