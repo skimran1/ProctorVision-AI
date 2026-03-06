@@ -78,7 +78,7 @@ app.post("/api/auth/forgot-password", async (req, res) => {
         user.resetPasswordExpires = resetPasswordExpires;
         await user.save();
 
-        const frontendBase = process.env.FRONTEND_URL || "http://localhost:5173";
+        const frontendBase = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "");
         const resetLink = `${frontendBase}/reset-password?token=${resetToken}`;
         await sendEmail(email, "passwordReset", resetLink);
 
@@ -243,7 +243,7 @@ app.post("/api/users", async (req, res) => {
             }).save();
         }
 
-        const frontendBase = process.env.FRONTEND_URL || "http://localhost:5173";
+        const frontendBase = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "");
         const inviteLink = `${frontendBase}/set-password?token=${inviteToken}`;
         const emailResult = await sendEmail(email, "userInvite", inviteLink, user.role);
 
@@ -332,7 +332,7 @@ app.post("/api/employees", upload.single("profilePhoto"), async (req, res) => {
             profilePhoto: req.file ? req.file.path : null
         }).save();
 
-        const frontendBase = process.env.FRONTEND_URL || "http://localhost:5173";
+        const frontendBase = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "");
         const inviteLink = `${frontendBase}/set-password?token=${inviteToken}`;
         const emailResult = await sendEmail(email, "userInvite", inviteLink, "employee");
 
