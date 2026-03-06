@@ -2,14 +2,17 @@ const nodemailer = require('nodemailer');
 require('dotenv').config();
 
 // Create transporter (configure with your email service)
+// connectionTimeout/greetingTimeout: fail fast on cloud (e.g. Render often blocks outbound SMTP)
 const transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST || 'smtp.gmail.com',
-    port: process.env.SMTP_PORT || 587,
-    secure: false, // true for 465, false for other ports
+    port: parseInt(process.env.SMTP_PORT || '587', 10),
+    secure: process.env.SMTP_SECURE === 'true',
     auth: {
         user: process.env.SMTP_USER || '',
         pass: process.env.SMTP_PASS || ''
-    }
+    },
+    connectionTimeout: parseInt(process.env.SMTP_CONNECTION_TIMEOUT || '10000', 10), // 10 sec default; reduce on Render
+    greetingTimeout: parseInt(process.env.SMTP_GREETING_TIMEOUT || '10000', 10)
 });
 
 // Email templates
@@ -128,6 +131,9 @@ const sendEmail = async (to, templateName, ...templateArgs) => {
         return { success: true, messageId: info.messageId };
     } catch (error) {
         console.error('Email sending error:', error);
+        if (error.code === 'ETIMEDOUT' || error.code === 'ECONNREFUSED' || error.message?.includes('Connection timeout')) {
+            console.warn('SMTP connection failed (common on cloud e.g. Render). Consider using an API-based service (SendGrid, Mailgun, Resend) with HTTPS.');
+        }
         return { success: false, error: error.message };
     }
 };
