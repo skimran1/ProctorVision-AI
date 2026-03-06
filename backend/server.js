@@ -1,4 +1,5 @@
 const path = require("path");
+const crypto = require("crypto");
 require("dotenv").config({ path: path.join(__dirname, ".env"), override: true });
 const express = require("express");
 const mongoose = require("mongoose");
@@ -35,25 +36,16 @@ mongoose.connect(mongoUri, { useNewUrlParser: true, useUnifiedTopology: true })
     })
     .catch(err => console.log(err));
 
-// Register Endpoint
-app.post("/api/register", async (req, res) => {
-    try {
-        const { email, password } = req.body;
-        const hashedPassword = await bcrypt.hash(password, 10);
-        const newUser = new User({ email, password: hashedPassword });
-        await newUser.save();
-        res.status(201).json({ message: "User created successfully" });
-    } catch (error) {
-        res.status(500).json({ error: "Error creating user" });
-    }
-});
-
-// Login Endpoint
+// Login Endpoint (HR / Employee / Candidate)
 app.post("/api/login", async (req, res) => {
     try {
         const { email, password } = req.body;
         const user = await User.findOne({ email });
         if (!user) return res.status(400).json({ error: "User not found" });
+
+        if (!user.isVerified) {
+            return res.status(403).json({ error: "Account not verified. Please use the link sent to your email to set your password." });
+        }
 
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) return res.status(400).json({ error: "Invalid credentials" });
@@ -61,6 +53,69 @@ app.post("/api/login", async (req, res) => {
         res.json({ message: "Login successful", user: { email: user.email, role: user.role } });
     } catch (error) {
         res.status(500).json({ error: "Error logging in" });
+    }
+});
+
+// Forgot Password - send reset email
+app.post("/api/auth/forgot-password", async (req, res) => {
+    try {
+        const { email } = req.body;
+        if (!email) {
+            return res.status(400).json({ error: "Email is required" });
+        }
+
+        const user = await User.findOne({ email });
+        if (!user) {
+            // Do not reveal whether the email exists
+            return res.json({ message: "If an account exists for this email, a reset link has been sent." });
+        }
+
+        const resetToken = crypto.randomBytes(32).toString("hex");
+        const resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+
+        user.resetPasswordToken = resetToken;
+        user.resetPasswordExpires = resetPasswordExpires;
+        await user.save();
+
+        const frontendBase = process.env.FRONTEND_URL || "http://localhost:5173";
+        const resetLink = `${frontendBase}/reset-password?token=${resetToken}`;
+        await sendEmail(email, "passwordReset", resetLink);
+
+        res.json({ message: "If an account exists for this email, a reset link has been sent." });
+    } catch (error) {
+        console.error("Forgot Password Error:", error);
+        res.status(500).json({ error: "Error processing password reset request" });
+    }
+});
+
+// Reset Password - set new password using token
+app.post("/api/auth/reset-password", async (req, res) => {
+    try {
+        const { token, password } = req.body;
+        if (!token || !password) {
+            return res.status(400).json({ error: "Token and new password are required" });
+        }
+
+        const user = await User.findOne({
+            resetPasswordToken: token,
+            resetPasswordExpires: { $gt: new Date() }
+        });
+
+        if (!user) {
+            return res.status(400).json({ error: "Invalid or expired reset link" });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+        user.password = hashedPassword;
+        user.resetPasswordToken = undefined;
+        user.resetPasswordExpires = undefined;
+        user.isVerified = true; // ensure account is verified after successful reset
+        await user.save();
+
+        res.json({ message: "Password reset successfully. You can now log in." });
+    } catch (error) {
+        console.error("Reset Password Error:", error);
+        res.status(500).json({ error: "Error resetting password" });
     }
 });
 
@@ -154,19 +209,78 @@ app.post("/api/admin/login", async (req, res) => {
     }
 });
 
-// Create User Endpoint (for Admin)
+// Create & Invite User Endpoint (for Admin)
 app.post("/api/users", async (req, res) => {
     try {
-        const { email, password, role } = req.body;
+        const { email, role } = req.body;
         const existingUser = await User.findOne({ email });
-        if (existingUser) return res.status(400).json({ error: "User already exists" });
+        if (existingUser && existingUser.isVerified) {
+            return res.status(400).json({ error: "User already exists and is already verified" });
+        }
+
+        const inviteToken = crypto.randomBytes(32).toString("hex");
+        const inviteTokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+        const randomPassword = crypto.randomBytes(16).toString("hex");
+        const hashedPassword = await bcrypt.hash(randomPassword, 10);
+
+        let user;
+        if (existingUser) {
+            existingUser.role = role || existingUser.role || "candidate";
+            existingUser.password = hashedPassword;
+            existingUser.inviteToken = inviteToken;
+            existingUser.inviteTokenExpires = inviteTokenExpires;
+            existingUser.isVerified = false;
+            user = await existingUser.save();
+        } else {
+            user = await new User({
+                email,
+                password: hashedPassword,
+                role: role || "candidate",
+                isVerified: false,
+                inviteToken,
+                inviteTokenExpires
+            }).save();
+        }
+
+        const frontendBase = process.env.FRONTEND_URL || "http://localhost:5173";
+        const inviteLink = `${frontendBase}/set-password?token=${inviteToken}`;
+        await sendEmail(email, "userInvite", inviteLink, user.role);
+
+        res.status(201).json({ message: "User invited successfully. An email has been sent to set the password." });
+    } catch (error) {
+        console.error("Create/Invite User Error:", error);
+        res.status(500).json({ error: "Error creating user" });
+    }
+});
+
+// Complete invite: set password and verify account
+app.post("/api/auth/complete-invite", async (req, res) => {
+    try {
+        const { token, password } = req.body;
+        if (!token || !password) {
+            return res.status(400).json({ error: "Token and password are required" });
+        }
+
+        const user = await User.findOne({
+            inviteToken: token,
+            inviteTokenExpires: { $gt: new Date() }
+        });
+
+        if (!user) {
+            return res.status(400).json({ error: "Invalid or expired invite link" });
+        }
 
         const hashedPassword = await bcrypt.hash(password, 10);
-        const newUser = new User({ email, password: hashedPassword, role: role || 'candidate' });
-        await newUser.save();
-        res.status(201).json({ message: "User created successfully" });
+        user.password = hashedPassword;
+        user.isVerified = true;
+        user.inviteToken = undefined;
+        user.inviteTokenExpires = undefined;
+        await user.save();
+
+        res.json({ message: "Password set successfully. You can now log in." });
     } catch (error) {
-        res.status(500).json({ error: "Error creating user" });
+        console.error("Complete Invite Error:", error);
+        res.status(500).json({ error: "Error completing invitation" });
     }
 });
 
@@ -187,11 +301,21 @@ app.post("/api/employees", upload.single("profilePhoto"), async (req, res) => {
 
         if (await User.findOne({ email })) return res.status(400).json({ error: "User already exists" });
         if (await Employee.findOne({ employeeId })) return res.status(400).json({ error: "Employee ID already exists" });
-
         const tempPassword = "PV" + Math.floor(100000 + Math.random() * 900000);
         const hashedPassword = await bcrypt.hash(tempPassword, 10);
 
-        const savedUser = await new User({ email, password: hashedPassword, role: 'employee' }).save();
+        // Create user in unverified state with invite token
+        const inviteToken = crypto.randomBytes(32).toString("hex");
+        const inviteTokenExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+        const savedUser = await new User({
+            email,
+            password: hashedPassword,
+            role: 'employee',
+            isVerified: false,
+            inviteToken,
+            inviteTokenExpires
+        }).save();
 
         await new Employee({
             userId: savedUser._id,
@@ -201,8 +325,13 @@ app.post("/api/employees", upload.single("profilePhoto"), async (req, res) => {
             profilePhoto: req.file ? req.file.path : null
         }).save();
 
-        res.status(201).json({ message: "Employee created successfully", employeeId, tempPassword });
+        const frontendBase = process.env.FRONTEND_URL || "http://localhost:5173";
+        const inviteLink = `${frontendBase}/set-password?token=${inviteToken}`;
+        await sendEmail(email, "userInvite", inviteLink, "employee");
+
+        res.status(201).json({ message: "Employee created successfully and invite email sent", employeeId });
     } catch (error) {
+        console.error("Create Employee Error:", error);
         res.status(500).json({ error: "Error creating employee record" });
     }
 });

@@ -7,7 +7,14 @@ const UserSchema = new mongoose.Schema({
         type: String,
         enum: ['hr', 'employee', 'candidate'],
         default: 'candidate'
-    }
-});
+    },
+    // Invitation / verification flow
+    isVerified: { type: Boolean, default: false },
+    inviteToken: { type: String },
+    inviteTokenExpires: { type: Date },
+    // Password reset flow
+    resetPasswordToken: { type: String },
+    resetPasswordExpires: { type: Date }
+}, { timestamps: true });
 
 module.exports = mongoose.model("User", UserSchema);
