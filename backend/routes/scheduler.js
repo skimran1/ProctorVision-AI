@@ -45,6 +45,7 @@ const checkScheduledTests = async () => {
             // Create notification
             await new Notification({
                 recipientId: test.employeeId,
+                sender: 'System',
                 message: `Scheduled test "${test.topic}" is now available`,
                 type: 'alert'
             }).save();

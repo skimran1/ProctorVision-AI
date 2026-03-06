@@ -15,6 +15,7 @@ const Test = require("./models/Test");
 const Group = require("./models/Group");
 const Notification = require('./models/Notification');
 const QuestionBank = require('./models/QuestionBank');
+const Ticket = require("./models/Ticket");
 const { generateTest } = require("./ai/geminiService");
 const { sendEmail } = require('./services/emailService');
 const { generateSecret, generateQRCode, verifyToken, generateBackupCodes } = require('./services/twoFactorService');
@@ -359,12 +360,13 @@ app.post("/api/tests", async (req, res) => {
             }));
             const createdTests = await Test.insertMany(tests);
 
-            // Create Notifications for Bulk
-            const notifications = employees.map(emp => ({
-                recipientId: emp.employeeId,
-                message: `New Test Assigned: ${testDetails.topic}`,
-                type: 'alert'
-            }));
+        // Create Notifications for Bulk
+        const notifications = employees.map(emp => ({
+            recipientId: emp.employeeId,
+            sender: 'System',
+            message: `New Test Assigned: ${testDetails.topic}`,
+            type: 'alert'
+        }));
             await Notification.insertMany(notifications);
 
             // Send email notifications
@@ -381,6 +383,7 @@ app.post("/api/tests", async (req, res) => {
             // Create Notification
             await new Notification({
                 recipientId: req.body.employeeId,
+                sender: 'System',
                 message: `New Test Assigned: ${req.body.topic}`,
                 type: 'alert'
             }).save();
@@ -521,8 +524,8 @@ app.delete("/api/groups/:id", async (req, res) => {
 // Create Notification (Manual Message)
 app.post("/api/notifications", async (req, res) => {
     try {
-        const { recipientId, message, type } = req.body;
-        const notification = new Notification({ recipientId, message, type });
+        const { recipientId, message, type, sender } = req.body;
+        const notification = new Notification({ recipientId, message, type, sender: sender || 'HR' });
         await notification.save();
         res.status(201).json(notification);
     } catch (error) {
@@ -547,6 +550,40 @@ app.put("/api/notifications/:id/read", async (req, res) => {
         res.json({ message: "Marked as read" });
     } catch (error) {
         res.status(500).json({ error: "Error updating notification" });
+    }
+});
+
+// --- Support Tickets API ---
+
+// Create support ticket
+app.post("/api/tickets", async (req, res) => {
+    try {
+        const { employeeId, email, subject, description } = req.body;
+        if (!employeeId || !email || !subject || !description) {
+            return res.status(400).json({ error: "All fields are required" });
+        }
+
+        const ticket = new Ticket({ employeeId, email, subject, description });
+        await ticket.save();
+        res.status(201).json(ticket);
+    } catch (error) {
+        console.error("Create Ticket Error:", error);
+        res.status(500).json({ error: "Error creating support ticket" });
+    }
+});
+
+// Get tickets for an employee
+app.get("/api/tickets", async (req, res) => {
+    try {
+        const { employeeId } = req.query;
+        if (!employeeId) {
+            return res.status(400).json({ error: "employeeId query param is required" });
+        }
+        const tickets = await Ticket.find({ employeeId }).sort({ createdAt: -1 });
+        res.json(tickets);
+    } catch (error) {
+        console.error("Get Tickets Error:", error);
+        res.status(500).json({ error: "Error fetching support tickets" });
     }
 });
 
