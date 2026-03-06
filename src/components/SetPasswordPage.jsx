@@ -12,6 +12,7 @@ const SetPasswordPage = () => {
     const [confirmPassword, setConfirmPassword] = useState('');
     const [message, setMessage] = useState({ type: '', text: '' });
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [ready, setReady] = useState(false);
 
     useEffect(() => {
         const params = new URLSearchParams(location.search);
@@ -19,8 +20,9 @@ const SetPasswordPage = () => {
         if (t) {
             setToken(t);
         } else {
-            setMessage({ type: 'error', text: 'Invalid invitation link.' });
+            setMessage({ type: 'error', text: 'Invalid invitation link. Use the link from your invite.' });
         }
+        setReady(true);
     }, [location.search]);
 
     const handleSubmit = async (e) => {
@@ -65,22 +67,22 @@ const SetPasswordPage = () => {
     };
 
     return (
-        <div className="login-container">
-            <div className="background-shape shape-1"></div>
-            <div className="background-shape shape-2"></div>
+        <div className="login-container" style={{ minHeight: '100vh' }}>
+            <div className="background-shape shape-1" aria-hidden="true" />
+            <div className="background-shape shape-2" aria-hidden="true" />
 
-            <div className="login-card">
+            <div className="login-card" style={{ position: 'relative', zIndex: 10 }}>
                 <div className="brand-header">
                     <div className="brand-logo">
                         <div className="logo-icon">PV</div>
                     </div>
-                    <h1>ProctorVision AI</h1>
+                    <h1 style={{ color: '#f8fafc', margin: 0 }}>ProctorVision AI</h1>
                     <p className="brand-tagline">Secure account activation</p>
                 </div>
 
                 <div className="login-header">
-                    <h2>Set Your Password</h2>
-                    <p>Create a strong password to activate your account.</p>
+                    <h2 style={{ color: '#f8fafc', margin: '0 0 0.5rem 0' }}>Set Your Password</h2>
+                    <p style={{ color: '#94a3b8', margin: 0 }}>{ready ? 'Create a strong password to activate your account.' : 'Checking your link...'}</p>
                 </div>
 
                 {message.text && (

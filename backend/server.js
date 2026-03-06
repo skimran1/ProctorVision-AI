@@ -704,11 +704,19 @@ app.delete("/api/question-banks/:bankId/questions/:questionId", async (req, res)
 app.use("/uploads", express.static("uploads"));
 app.use("/uploads/videos", express.static(path.join(__dirname, "uploads", "videos")));
 
-// Serve Frontend
-app.use(express.static(path.join(__dirname, "../dist")));
+// Serve Frontend (SPA)
+const distPath = path.join(__dirname, "..", "dist");
+const indexPath = path.join(distPath, "index.html");
+app.use(express.static(distPath));
 
-app.get(/(.*)/, (req, res) => {
-    res.sendFile(path.resolve(__dirname, "../dist", "index.html"));
+// SPA fallback: for any non-API GET request, serve index.html so client-side routes (e.g. /set-password) work
+app.get("*", (req, res, next) => {
+    if (req.method !== "GET" || req.path.startsWith("/api")) return next();
+    if (!fs.existsSync(indexPath)) {
+        console.warn("Frontend not built: dist/index.html missing. Run npm run build.");
+        return res.status(503).send("Frontend not built. Run npm run build.");
+    }
+    res.sendFile(path.resolve(indexPath));
 });
 
 const PORT = process.env.PORT || 5001;
