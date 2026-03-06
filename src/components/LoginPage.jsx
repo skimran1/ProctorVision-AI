@@ -107,7 +107,7 @@ const LoginPage = () => {
                 </form>
 
                 <div className="forgot-password">
-                    <a href="#">Forgot your password?</a>
+                    <a href="/forgot-password">Forgot your password?</a>
                 </div>
 
                 <div className="admin-login-link" style={{ textAlign: 'center', marginTop: '1rem' }}>

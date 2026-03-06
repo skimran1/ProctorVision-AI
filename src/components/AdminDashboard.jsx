@@ -5,7 +5,7 @@ import { Shield, Users, Settings, LogOut, Database, UserPlus, CheckCircle, Alert
 import { API_BASE_URL } from '../config';
 
 const AdminDashboard = () => {
-    const [newUser, setNewUser] = useState({ email: '', password: '', role: 'candidate' });
+    const [newUser, setNewUser] = useState({ email: '', role: 'candidate' });
     const [message, setMessage] = useState({ type: '', text: '' });
     const [isLoading, setIsLoading] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -33,8 +33,8 @@ const AdminDashboard = () => {
                 throw new Error(data.error || 'Failed to create user');
             }
 
-            setMessage({ type: 'success', text: 'User created successfully!' });
-            setNewUser({ email: '', password: '', role: 'candidate' }); // Reset form
+            setMessage({ type: 'success', text: 'Invitation email sent successfully!' });
+            setNewUser({ email: '', role: 'candidate' }); // Reset form
         } catch (error) {
             setMessage({ type: 'error', text: error.message });
         } finally {
@@ -65,7 +65,7 @@ const AdminDashboard = () => {
                         </button>
                         <h1>User Management</h1>
                     </div>
-                    <p>Create and manage user accounts for the system.</p>
+                    <p>Create and invite users. They will receive an email to set their own password.</p>
 
                     <div className="card-grid" style={{ gridTemplateColumns: '1fr', maxWidth: '600px', marginTop: '2rem' }}>
                         <div className="stat-card" style={{ cursor: 'default' }}>
@@ -110,27 +110,6 @@ const AdminDashboard = () => {
                                             outline: 'none'
                                         }}
                                         placeholder="user@example.com"
-                                    />
-                                </div>
-
-                                <div className="form-group">
-                                    <label style={{ display: 'block', marginBottom: '0.5rem', color: '#94a3b8', fontSize: '0.9rem' }}>Password</label>
-                                    <input
-                                        type="password"
-                                        name="password"
-                                        value={newUser.password}
-                                        onChange={handleInputChange}
-                                        required
-                                        style={{
-                                            width: '100%',
-                                            padding: '0.75rem',
-                                            background: 'rgba(15, 23, 42, 0.6)',
-                                            border: '1px solid rgba(255, 255, 255, 0.1)',
-                                            borderRadius: '8px',
-                                            color: '#fff',
-                                            outline: 'none'
-                                        }}
-                                        placeholder="••••••••"
                                     />
                                 </div>
 

@@ -61,15 +61,27 @@ const AddEmployeeForm = ({ onClose, onAdd }) => {
                 throw new Error(result.error || 'Failed to create employee');
             }
 
-            setMessage({ type: 'success', text: 'Employee created successfully!' });
+            setMessage({ type: 'success', text: 'Employee created successfully and invite email sent!' });
             setCreatedCreds({
-                employeeId: result.employeeId,
-                tempPassword: result.tempPassword
+                employeeId: result.employeeId
             });
 
-            // Reset form
+            // Reset form (keep minimal reset to avoid losing all context unexpectedly)
             setFormData({
-                address: '', emergencyName: '', emergencyNumber: '', profilePhoto: null
+                fullName: '',
+                email: '',
+                phone: '',
+                department: '',
+                designation: '',
+                roleType: 'Full-time',
+                joiningDate: '',
+                workLocation: '',
+                gender: '',
+                address: '',
+                emergencyName: '',
+                emergencyNumber: '',
+                employeeId: '',
+                profilePhoto: null
             });
 
         } catch (error) {
@@ -111,9 +123,13 @@ const AddEmployeeForm = ({ onClose, onAdd }) => {
                     borderRadius: '8px',
                     marginBottom: '1.5rem'
                 }}>
-                    <h4 style={{ color: '#818cf8', margin: '0 0 0.5rem 0' }}>Credentials Generated</h4>
-                    <p style={{ margin: '0.25rem 0', color: '#e2e8f0' }}><strong>Employee ID:</strong> {createdCreds.employeeId}</p>
-                    <p style={{ margin: '0.25rem 0', color: '#e2e8f0' }}><strong>Temp Password:</strong> {createdCreds.tempPassword}</p>
+                    <h4 style={{ color: '#818cf8', margin: '0 0 0.5rem 0' }}>Employee Created</h4>
+                    <p style={{ margin: '0.25rem 0', color: '#e2e8f0' }}>
+                        <strong>Employee ID:</strong> {createdCreds.employeeId}
+                    </p>
+                    <p style={{ margin: '0.25rem 0', color: '#e2e8f0' }}>
+                        An email has been sent to the employee to set their password.
+                    </p>
                 </div>
             )}
 

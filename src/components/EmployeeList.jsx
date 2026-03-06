@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, Filter, CheckSquare, Square, Users, X, Plus, Trash2, List } from 'lucide-react';
 import EmployeeDetailModal from './EmployeeDetailModal';
 import AssignTestForm from './AssignTestForm';
+import ScheduleTestForm from './ScheduleTestForm';
 import './DashboardPage.css';
 import { API_BASE_URL } from '../config';
 
@@ -12,6 +13,7 @@ const EmployeeList = () => {
     const [selectedEmployee, setSelectedEmployee] = useState(null);
     const [selectedIds, setSelectedIds] = useState(new Set());
     const [isAssigningBulk, setIsAssigningBulk] = useState(false);
+    const [isSchedulingBulk, setIsSchedulingBulk] = useState(false);
     const [viewMode, setViewMode] = useState('employees'); // 'employees' or 'groups'
     const [groups, setGroups] = useState([]);
     const [isCreatingGroup, setIsCreatingGroup] = useState(false);
@@ -188,6 +190,14 @@ const EmployeeList = () => {
                                         <Users size={18} />
                                         Assign Test
                                     </button>
+                                    <button
+                                        className="action-btn"
+                                        style={{ background: '#f59e0b', color: 'white', display: 'flex', gap: '0.5rem', alignItems: 'center' }}
+                                        onClick={() => setIsSchedulingBulk(true)}
+                                    >
+                                        <Users size={18} />
+                                        Schedule Test
+                                    </button>
                                 </>
                             )}
                         </div>
@@ -332,19 +342,32 @@ const EmployeeList = () => {
                         </div>
                         <AssignTestForm
                             employees={viewMode === 'groups' ?
-                                // Logic: If in group mode, 'employees' might not check off the main list logic if we filtered.
-                                // But we clicked "Assign Test" on a specific group card.
-                                // The onClick handler set selectedIds to that group's member IDs.
-                                // Now we need to map those IDs back to objects.
-                                // Warning: If 'employees' list (fetched from GET /employees) doesn't contain a member (e.g. pagination or filtered), this might break.
-                                // However, we are currently fetching ALL employees on mount. So it should match.
                                 employees.filter(e => selectedIds.has(e._id))
                                 : getSelectedEmployees()
                             }
                             onClose={() => {
                                 setIsAssigningBulk(false);
-                                if (viewMode === 'employees') setSelectedIds(new Set());
-                                // Keep selection if in group mode? Or clear? clear is safer to avoid confusion.
+                                setSelectedIds(new Set());
+                            }}
+                        />
+                    </div>
+                </div>
+            )}
+
+            {isSchedulingBulk && (
+                <div className="modal-overlay">
+                    <div className="modal-content">
+                        <div className="modal-header">
+                            <h2>Schedule Bulk Test</h2>
+                            <button className="close-btn" onClick={() => setIsSchedulingBulk(false)}><X size={24} /></button>
+                        </div>
+                        <ScheduleTestForm
+                            employees={viewMode === 'groups' ?
+                                employees.filter(e => selectedIds.has(e._id))
+                                : getSelectedEmployees()
+                            }
+                            onClose={() => {
+                                setIsSchedulingBulk(false);
                                 setSelectedIds(new Set());
                             }}
                         />

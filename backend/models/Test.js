@@ -19,7 +19,13 @@ const TestSchema = new mongoose.Schema({
         message: String
     }],
     status: { type: String, default: 'Pending' },
-    assignedDate: { type: Date, default: Date.now }
+    assignedDate: { type: Date, default: Date.now },
+    completedDate: { type: Date }, // when test was submitted
+    videoRecordingPath: { type: String }, // Path to recorded video file
+    screenRecordingPath: { type: String }, // Path to screen recording
+    scheduledDate: { type: Date }, // For scheduled tests
+    scheduledTime: { type: String }, // Time in HH:MM format
+    isScheduled: { type: Boolean, default: false } // Flag to indicate if test is scheduled
 });
 
 module.exports = mongoose.model("Test", TestSchema);
