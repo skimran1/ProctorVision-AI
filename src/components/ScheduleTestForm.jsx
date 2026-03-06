@@ -4,8 +4,12 @@ import './DashboardPage.css';
 import { API_BASE_URL } from '../config';
 
 const ScheduleTestForm = ({ employee, employees, onClose }) => {
-    const targetEmployees = employees || [employee];
+    // Normalize target employees similar to AssignTestForm
+    const hasEmployeesArray = Array.isArray(employees) && employees.length > 0;
+    const hasSingleEmployee = !!employee;
+    const targetEmployees = hasEmployeesArray ? employees : (hasSingleEmployee ? [employee] : []);
     const isBulk = targetEmployees.length > 1;
+    const primaryEmployee = targetEmployees[0] || null;
 
     const [formData, setFormData] = useState({
         topic: '',
@@ -39,25 +43,34 @@ const ScheduleTestForm = ({ employee, employees, onClose }) => {
             return;
         }
 
-        const payload = isBulk ? {
-            employees: targetEmployees.map(emp => ({
-                employeeId: emp.employeeId,
-                fullName: emp.fullName,
-                email: emp.email,
-                phone: emp.phone
-            })),
-            ...formData,
-            isScheduled: true,
-            scheduledDate: scheduledDateTime
-        } : {
-            employeeId: employee.employeeId,
-            employeeName: employee.fullName,
-            email: employee.email,
-            phone: employee.phone,
-            ...formData,
-            isScheduled: true,
-            scheduledDate: scheduledDateTime
-        };
+        // Safety check: ensure we actually have employees to schedule for
+        if (!targetEmployees.length) {
+            setMessage({ type: 'error', text: 'No employees selected for test scheduling.' });
+            setIsLoading(false);
+            return;
+        }
+
+        const payload = isBulk
+            ? {
+                employees: targetEmployees.map(emp => ({
+                    employeeId: emp?.employeeId,
+                    fullName: emp?.fullName,
+                    email: emp?.email,
+                    phone: emp?.phone
+                })),
+                ...formData,
+                isScheduled: true,
+                scheduledDate: scheduledDateTime
+            }
+            : {
+                employeeId: primaryEmployee?.employeeId,
+                employeeName: primaryEmployee?.fullName,
+                email: primaryEmployee?.email,
+                phone: primaryEmployee?.phone,
+                ...formData,
+                isScheduled: true,
+                scheduledDate: scheduledDateTime
+            };
 
         try {
             const response = await fetch(`${API_BASE_URL}/api/tests`, {
@@ -91,7 +104,13 @@ const ScheduleTestForm = ({ employee, employees, onClose }) => {
         <div className="assign-test-form">
             <div className="form-header">
                 <h2>{isBulk ? 'Schedule Bulk Test' : 'Schedule Test'}</h2>
-                <p>{isBulk ? `Scheduling test for ${targetEmployees.length} employees.` : `Schedule a test for ${employee.fullName}`}</p>
+                <p>
+                    {isBulk
+                        ? `Scheduling test for ${targetEmployees.length} employees.`
+                        : primaryEmployee
+                            ? `Schedule a test for ${primaryEmployee.fullName}`
+                            : 'Schedule a test'}
+                </p>
             </div>
 
             {message.text && (
@@ -112,17 +131,17 @@ const ScheduleTestForm = ({ employee, employees, onClose }) => {
             )}
 
             <form onSubmit={handleSubmit}>
-                {!isBulk && (
+                {!isBulk && primaryEmployee && (
                     <div className="form-section">
                         <h3>Employee Details (Read-Only)</h3>
                         <div className="form-row">
                             <div className="form-group">
                                 <label>Name</label>
-                                <input type="text" value={employee.fullName} readOnly className="readonly-input" />
+                                <input type="text" value={primaryEmployee.fullName} readOnly className="readonly-input" />
                             </div>
                             <div className="form-group">
                                 <label>Employee ID</label>
-                                <input type="text" value={employee.employeeId} readOnly className="readonly-input" />
+                                <input type="text" value={primaryEmployee.employeeId} readOnly className="readonly-input" />
                             </div>
                         </div>
                     </div>
