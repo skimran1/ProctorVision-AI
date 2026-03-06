@@ -33,8 +33,12 @@ const AdminDashboard = () => {
                 throw new Error(data.error || 'Failed to create user');
             }
 
-            setMessage({ type: 'success', text: 'Invitation email sent successfully!' });
-            setNewUser({ email: '', role: 'candidate' }); // Reset form
+            setMessage({
+                type: data.inviteLink ? 'warning' : 'success',
+                text: data.message || 'User invited successfully.',
+                inviteLink: data.inviteLink
+            });
+            setNewUser({ email: '', role: 'candidate' });
         } catch (error) {
             setMessage({ type: 'error', text: error.message });
         } finally {
@@ -79,15 +83,27 @@ const AdminDashboard = () => {
                                     padding: '1rem',
                                     borderRadius: '8px',
                                     marginBottom: '1rem',
-                                    background: message.type === 'success' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-                                    border: `1px solid ${message.type === 'success' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)'}`,
-                                    color: message.type === 'success' ? '#10b981' : '#ef4444',
+                                    background: message.type === 'success' ? 'rgba(16, 185, 129, 0.1)' : message.type === 'warning' ? 'rgba(245, 158, 11, 0.1)' : 'rgba(239, 68, 68, 0.1)',
+                                    border: `1px solid ${message.type === 'success' ? 'rgba(16, 185, 129, 0.2)' : message.type === 'warning' ? 'rgba(245, 158, 11, 0.2)' : 'rgba(239, 68, 68, 0.2)'}`,
+                                    color: message.type === 'success' ? '#10b981' : message.type === 'warning' ? '#f59e0b' : '#ef4444',
                                     display: 'flex',
-                                    alignItems: 'center',
+                                    flexDirection: 'column',
+                                    alignItems: 'flex-start',
                                     gap: '0.5rem'
                                 }}>
-                                    {message.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
-                                    {message.text}
+                                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                        {message.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
+                                        {message.text}
+                                    </span>
+                                    {message.inviteLink && (
+                                        <div style={{ width: '100%', marginTop: '0.5rem' }}>
+                                            <label style={{ fontSize: '0.85rem', color: 'inherit', opacity: 0.9 }}>Set-password link (copy and share):</label>
+                                            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.25rem' }}>
+                                                <input type="text" readOnly value={message.inviteLink} style={{ flex: 1, padding: '0.5rem', fontSize: '0.85rem', background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '6px', color: '#e2e8f0' }} />
+                                                <button type="button" onClick={() => { navigator.clipboard.writeText(message.inviteLink); setMessage(m => ({ ...m, text: 'Link copied to clipboard.' })); }} style={{ padding: '0.5rem 0.75rem', background: '#6366f1', border: 'none', borderRadius: '6px', color: '#fff', cursor: 'pointer', whiteSpace: 'nowrap' }}>Copy</button>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             )}
 

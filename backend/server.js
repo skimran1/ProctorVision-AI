@@ -245,9 +245,15 @@ app.post("/api/users", async (req, res) => {
 
         const frontendBase = process.env.FRONTEND_URL || "http://localhost:5173";
         const inviteLink = `${frontendBase}/set-password?token=${inviteToken}`;
-        await sendEmail(email, "userInvite", inviteLink, user.role);
+        const emailResult = await sendEmail(email, "userInvite", inviteLink, user.role);
 
-        res.status(201).json({ message: "User invited successfully. An email has been sent to set the password." });
+        if (emailResult.success) {
+            return res.status(201).json({ message: "User invited successfully. An email has been sent to set the password." });
+        }
+        res.status(201).json({
+            message: "User created, but the invitation email could not be sent. Share the set-password link manually.",
+            inviteLink
+        });
     } catch (error) {
         console.error("Create/Invite User Error:", error);
         res.status(500).json({ error: "Error creating user" });
@@ -328,9 +334,16 @@ app.post("/api/employees", upload.single("profilePhoto"), async (req, res) => {
 
         const frontendBase = process.env.FRONTEND_URL || "http://localhost:5173";
         const inviteLink = `${frontendBase}/set-password?token=${inviteToken}`;
-        await sendEmail(email, "userInvite", inviteLink, "employee");
+        const emailResult = await sendEmail(email, "userInvite", inviteLink, "employee");
 
-        res.status(201).json({ message: "Employee created successfully and invite email sent", employeeId });
+        if (emailResult.success) {
+            return res.status(201).json({ message: "Employee created successfully and invite email sent.", employeeId });
+        }
+        res.status(201).json({
+            message: "Employee created, but the invitation email could not be sent. Share the set-password link manually.",
+            employeeId,
+            inviteLink
+        });
     } catch (error) {
         console.error("Create Employee Error:", error);
         res.status(500).json({ error: "Error creating employee record" });

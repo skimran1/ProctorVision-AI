@@ -1,8 +1,19 @@
 const nodemailer = require('nodemailer');
 require('dotenv').config();
 
-// Create transporter (configure with your email service)
-// connectionTimeout/greetingTimeout: fail fast on cloud (e.g. Render often blocks outbound SMTP)
+// Prefer Resend API on cloud (Render etc.) — uses HTTPS, no SMTP port blocking
+const useResend = !!process.env.RESEND_API_KEY;
+let resendClient = null;
+if (useResend) {
+    try {
+        const { Resend } = require('resend');
+        resendClient = new Resend(process.env.RESEND_API_KEY);
+    } catch (e) {
+        console.warn('Resend package not found. Run: npm install resend');
+    }
+}
+
+// Fallback: SMTP (Gmail etc.) — often blocked on Render (ENETUNREACH/ETIMEDOUT)
 const transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST || 'smtp.gmail.com',
     port: parseInt(process.env.SMTP_PORT || '587', 10),
@@ -11,7 +22,7 @@ const transporter = nodemailer.createTransport({
         user: process.env.SMTP_USER || '',
         pass: process.env.SMTP_PASS || ''
     },
-    connectionTimeout: parseInt(process.env.SMTP_CONNECTION_TIMEOUT || '10000', 10), // 10 sec default; reduce on Render
+    connectionTimeout: parseInt(process.env.SMTP_CONNECTION_TIMEOUT || '10000', 10),
     greetingTimeout: parseInt(process.env.SMTP_GREETING_TIMEOUT || '10000', 10)
 });
 
@@ -106,33 +117,53 @@ const templates = {
     })
 };
 
+const getFromAddress = () => {
+    if (useResend && process.env.RESEND_FROM) return process.env.RESEND_FROM;
+    if (useResend) return 'ProctorVision-AI <onboarding@resend.dev>';
+    return `"ProctorVision-AI" <${process.env.SMTP_USER}>`;
+};
+
 const sendEmail = async (to, templateName, ...templateArgs) => {
     try {
-        // Skip if email is not configured
+        const template = templates[templateName];
+        if (!template) {
+            throw new Error(`Template ${templateName} not found`);
+        }
+        const emailContent = template(...templateArgs);
+
+        // Resend API (works on Render; no SMTP port blocking)
+        if (resendClient) {
+            const { data, error } = await resendClient.emails.send({
+                from: getFromAddress(),
+                to: Array.isArray(to) ? to : [to],
+                subject: emailContent.subject,
+                html: emailContent.html
+            });
+            if (error) {
+                console.error('Resend email error:', error);
+                return { success: false, error: error.message };
+            }
+            console.log('Email sent via Resend:', data?.id);
+            return { success: true, messageId: data?.id };
+        }
+
+        // SMTP fallback (local dev / when RESEND_API_KEY not set)
         if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
             console.log(`Email not configured. Would send ${templateName} to ${to}`);
             return { success: false, message: 'Email not configured' };
         }
 
-        const template = templates[templateName];
-        if (!template) {
-            throw new Error(`Template ${templateName} not found`);
-        }
-
-        const emailContent = template(...templateArgs);
-        
         const info = await transporter.sendMail({
             from: `"ProctorVision-AI" <${process.env.SMTP_USER}>`,
-            to: to,
+            to,
             ...emailContent
         });
-
-        console.log(`Email sent: ${info.messageId}`);
+        console.log('Email sent (SMTP):', info.messageId);
         return { success: true, messageId: info.messageId };
     } catch (error) {
         console.error('Email sending error:', error);
-        if (error.code === 'ETIMEDOUT' || error.code === 'ECONNREFUSED' || error.message?.includes('Connection timeout')) {
-            console.warn('SMTP connection failed (common on cloud e.g. Render). Consider using an API-based service (SendGrid, Mailgun, Resend) with HTTPS.');
+        if (error.code === 'ETIMEDOUT' || error.code === 'ECONNREFUSED' || error.code === 'ENETUNREACH' || error.message?.includes('Connection timeout')) {
+            console.warn('SMTP connection failed (common on cloud e.g. Render). Set RESEND_API_KEY to use Resend over HTTPS.');
         }
         return { success: false, error: error.message };
     }

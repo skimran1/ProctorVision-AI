@@ -61,9 +61,14 @@ const AddEmployeeForm = ({ onClose, onAdd }) => {
                 throw new Error(result.error || 'Failed to create employee');
             }
 
-            setMessage({ type: 'success', text: 'Employee created successfully and invite email sent!' });
+            setMessage({
+                type: result.inviteLink ? 'warning' : 'success',
+                text: result.message || 'Employee created successfully.',
+                inviteLink: result.inviteLink
+            });
             setCreatedCreds({
-                employeeId: result.employeeId
+                employeeId: result.employeeId,
+                inviteLink: result.inviteLink
             });
 
             // Reset form (keep minimal reset to avoid losing all context unexpectedly)
@@ -99,19 +104,22 @@ const AddEmployeeForm = ({ onClose, onAdd }) => {
             </div>
 
             {message.text && (
-                <div className={`message - box ${message.type} `} style={{
+                <div className={`message-box ${message.type}`} style={{
                     padding: '1rem',
                     borderRadius: '8px',
                     marginBottom: '1rem',
-                    background: message.type === 'success' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-                    border: `1px solid ${message.type === 'success' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)'} `,
-                    color: message.type === 'success' ? '#10b981' : '#ef4444',
+                    background: message.type === 'success' ? 'rgba(16, 185, 129, 0.1)' : message.type === 'warning' ? 'rgba(245, 158, 11, 0.1)' : 'rgba(239, 68, 68, 0.1)',
+                    border: `1px solid ${message.type === 'success' ? 'rgba(16, 185, 129, 0.2)' : message.type === 'warning' ? 'rgba(245, 158, 11, 0.2)' : 'rgba(239, 68, 68, 0.2)'}`,
+                    color: message.type === 'success' ? '#10b981' : message.type === 'warning' ? '#f59e0b' : '#ef4444',
                     display: 'flex',
-                    alignItems: 'center',
+                    flexDirection: 'column',
+                    alignItems: 'flex-start',
                     gap: '0.5rem'
                 }}>
-                    {message.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
-                    {message.text}
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        {message.type === 'success' ? <CheckCircle size={18} /> : <AlertCircle size={18} />}
+                        {message.text}
+                    </span>
                 </div>
             )}
 
@@ -127,9 +135,19 @@ const AddEmployeeForm = ({ onClose, onAdd }) => {
                     <p style={{ margin: '0.25rem 0', color: '#e2e8f0' }}>
                         <strong>Employee ID:</strong> {createdCreds.employeeId}
                     </p>
-                    <p style={{ margin: '0.25rem 0', color: '#e2e8f0' }}>
-                        An email has been sent to the employee to set their password.
-                    </p>
+                    {createdCreds.inviteLink ? (
+                        <>
+                            <p style={{ margin: '0.5rem 0 0.25rem 0', color: '#f59e0b' }}>Invite email could not be sent. Share this link so they can set their password:</p>
+                            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.25rem' }}>
+                                <input type="text" readOnly value={createdCreds.inviteLink} style={{ flex: 1, padding: '0.5rem', fontSize: '0.85rem', background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '6px', color: '#e2e8f0' }} />
+                                <button type="button" onClick={() => navigator.clipboard.writeText(createdCreds.inviteLink)} style={{ padding: '0.5rem 0.75rem', background: '#6366f1', border: 'none', borderRadius: '6px', color: '#fff', cursor: 'pointer' }}>Copy link</button>
+                            </div>
+                        </>
+                    ) : (
+                        <p style={{ margin: '0.25rem 0', color: '#e2e8f0' }}>
+                            An email has been sent to the employee to set their password.
+                        </p>
+                    )}
                 </div>
             )}
 
