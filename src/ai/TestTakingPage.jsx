@@ -58,10 +58,18 @@ const TestTakingPage = () => {
             }
 
             try {
-                // REPLACED: Backend Call -> Frontend Puter.js Call
-                // const response = await fetch(`${API_BASE_URL}/api/tests/start`, { ... });
+                const response = await fetch(`${API_BASE_URL}/api/tests/start`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(details)
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.error || `Failed with status ${response.status}`);
+                }
 
-                const data = await puterAIService.generateTest(details);
+                const data = await response.json();
 
                 setTestData(data);
                 // Save to local storage for persistence

@@ -16,7 +16,7 @@ const Group = require("./models/Group");
 const Notification = require('./models/Notification');
 const QuestionBank = require('./models/QuestionBank');
 const Ticket = require("./models/Ticket");
-const { generateTest } = require("./ai/geminiService");
+const { generateTest } = require("./ai/groqService");
 const { sendEmail } = require('./services/emailService');
 const { generateSecret, generateQRCode, verifyToken, generateBackupCodes } = require('./services/twoFactorService');
 
@@ -415,7 +415,7 @@ app.post("/api/tests", async (req, res) => {
 // AI Test Generation
 app.post("/api/tests/start", async (req, res) => {
     try {
-        if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: "Gemini API Key missing." });
+        if (!process.env.GROQ_API_KEY) return res.status(500).json({ error: "Groq API Key missing." });
         const testData = await generateTest(req.body.topic, req.body.level, req.body.testType, req.body.totalMarks, req.body.passingMarks, req.body.numberOfQuestions);
         res.json(testData);
     } catch (error) {
